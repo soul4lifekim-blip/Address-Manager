@@ -1,0 +1,60 @@
+export default {
+  async fetch(request, env) {
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Content-Type': 'application/json; charset=utf-8',
+    };
+
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: corsHeaders });
+    }
+
+    const url = new URL(request.url);
+    const endpoint = url.searchParams.get('endpoint') || '';
+    const target = url.searchParams.get('target') || '';
+
+    try {
+      let apiUrl = '';
+
+      if (endpoint === 'realtimePosition') {
+        apiUrl = `http://swopenAPI.seoul.go.kr/api/subway/${env.SEOUL_API_KEY}/json/realtimePosition/0/100/${encodeURIComponent(target)}`;
+      } else if (endpoint === 'realtimeStationArrival') {
+        apiUrl = `http://swopenAPI.seoul.go.kr/api/subway/${env.SEOUL_API_KEY}/json/realtimeStationArrival/0/50/${encodeURIComponent(target)}`;
+      } else if (endpoint === 'busArrival') {
+        const stationId = url.searchParams.get('stationId') || target;
+        apiUrl = `https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&stationId=${encodeURIComponent(stationId)}&format=json`;
+      } else if (endpoint === 'busRouteList') {
+        const keyword = url.searchParams.get('keyword') || target;
+        apiUrl = `https://apis.data.go.kr/6410000/busrouteservice/v2/getBusRouteListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&keyword=${encodeURIComponent(keyword)}&format=json`;
+      } else if (endpoint === 'busRouteStation') {
+        const routeId = url.searchParams.get('routeId') || target;
+        apiUrl = `https://apis.data.go.kr/6410000/busrouteservice/v2/getBusRouteStationListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&routeId=${encodeURIComponent(routeId)}&format=json`;
+      } else if (endpoint === 'busLocation') {
+        const routeId = url.searchParams.get('routeId') || target;
+        apiUrl = `https://apis.data.go.kr/6410000/buslocationservice/v2/getBusLocationListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&routeId=${encodeURIComponent(routeId)}&format=json`;
+      } else if (endpoint === 'busStation') {
+        const pIndex = url.searchParams.get('pIndex') || '1';
+        const pSize = url.searchParams.get('pSize') || '1000';
+        const sigun = url.searchParams.get('sigun') || '';
+        apiUrl = `https://openapi.gg.go.kr/BusStation?KEY=${encodeURIComponent(env.GG_STATION_API_KEY)}&Type=json&pIndex=${encodeURIComponent(pIndex)}&pSize=${encodeURIComponent(pSize)}`;
+        if (sigun) apiUrl += `&SIGUN_NM=${encodeURIComponent(sigun)}`;
+      } else {
+        return new Response(JSON.stringify({ error: 'Unknown endpoint' }), {
+          status: 400,
+          headers: corsHeaders,
+        });
+      }
+
+      const res = await fetch(apiUrl);
+      const body = await res.text();
+      return new Response(body, { status: res.status, headers: corsHeaders });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: String(err) }), {
+        status: 500,
+        headers: corsHeaders,
+      });
+    }
+  },
+};
