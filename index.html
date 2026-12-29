@@ -1,60 +1,3950 @@
-export default {
-  async fetch(request, env) {
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-      'Content-Type': 'application/json; charset=utf-8',
-    };
-
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: corsHeaders });
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>이사 주소 변경 매니저</title>
+  <meta name="description" content="이사 시 필요한 50여 개 기관·금융·통신·쇼핑·공과금 주소 변경을 기기 내 로컬 저장소에서 안전하게 일괄 관리하는 PWA 앱">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="주소변경매니저">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F766E'/%3E%3Cpath d='M16 31.5L32 18l16 13.5V48a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V31.5z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25 36l5 5 10-10' fill='none' stroke='%235EEAD4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230F766E'/%3E%3Cpath d='M16 31.5L32 18l16 13.5V48a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V31.5z' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25 36l5 5 10-10' fill='none' stroke='%235EEAD4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #F4F6F8;
+      --surface: #FFFFFF;
+      --surface-subtle: #F9FAFB;
+      --surface-muted: #EEF2F5;
+      --text: #111827;
+      --text-secondary: #4B5563;
+      --text-muted: #6B7280;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --primary: #0F766E;
+      --primary-hover: #0D5F59;
+      --primary-soft: #ECFDF5;
+      --primary-border: #99F6E4;
+      --accent: #0D9488;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --warning: #B45309;
+      --warning-soft: #FFFBEB;
+      --info: #1D4ED8;
+      --info-soft: #EFF6FF;
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-md: 0 4px 14px rgba(17, 24, 39, 0.07);
+      --shadow-lg: 0 12px 30px rgba(17, 24, 39, 0.12);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --tab-height: 64px;
+      --max-w: 960px;
     }
 
-    const url = new URL(request.url);
-    const endpoint = url.searchParams.get('endpoint') || '';
-    const target = url.searchParams.get('target') || '';
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    try {
-      let apiUrl = '';
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
 
-      if (endpoint === 'realtimePosition') {
-        apiUrl = `http://swopenAPI.seoul.go.kr/api/subway/${env.SEOUL_API_KEY}/json/realtimePosition/0/100/${encodeURIComponent(target)}`;
-      } else if (endpoint === 'realtimeStationArrival') {
-        apiUrl = `http://swopenAPI.seoul.go.kr/api/subway/${env.SEOUL_API_KEY}/json/realtimeStationArrival/0/50/${encodeURIComponent(target)}`;
-      } else if (endpoint === 'busArrival') {
-        const stationId = url.searchParams.get('stationId') || target;
-        apiUrl = `https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&stationId=${encodeURIComponent(stationId)}&format=json`;
-      } else if (endpoint === 'busRouteList') {
-        const keyword = url.searchParams.get('keyword') || target;
-        apiUrl = `https://apis.data.go.kr/6410000/busrouteservice/v2/getBusRouteListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&keyword=${encodeURIComponent(keyword)}&format=json`;
-      } else if (endpoint === 'busRouteStation') {
-        const routeId = url.searchParams.get('routeId') || target;
-        apiUrl = `https://apis.data.go.kr/6410000/busrouteservice/v2/getBusRouteStationListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&routeId=${encodeURIComponent(routeId)}&format=json`;
-      } else if (endpoint === 'busLocation') {
-        const routeId = url.searchParams.get('routeId') || target;
-        apiUrl = `https://apis.data.go.kr/6410000/buslocationservice/v2/getBusLocationListv2?serviceKey=${encodeURIComponent(env.BUS_API_KEY)}&routeId=${encodeURIComponent(routeId)}&format=json`;
-      } else if (endpoint === 'busStation') {
-        const pIndex = url.searchParams.get('pIndex') || '1';
-        const pSize = url.searchParams.get('pSize') || '1000';
-        const sigun = url.searchParams.get('sigun') || '';
-        apiUrl = `https://openapi.gg.go.kr/BusStation?KEY=${encodeURIComponent(env.GG_STATION_API_KEY)}&Type=json&pIndex=${encodeURIComponent(pIndex)}&pSize=${encodeURIComponent(pSize)}`;
-        if (sigun) apiUrl += `&SIGUN_NM=${encodeURIComponent(sigun)}`;
-      } else {
-        return new Response(JSON.stringify({ error: 'Unknown endpoint' }), {
-          status: 400,
-          headers: corsHeaders,
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .svg-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .svg-icon-sm {
+      width: 15px;
+      height: 15px;
+    }
+
+    .svg-icon-lg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* App Shell */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 12px 16px 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.28);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .dday-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      white-space: nowrap;
+    }
+
+    .dday-badge.is-empty {
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .dday-badge.is-today {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #FCD34D;
+    }
+
+    .dday-badge.is-past {
+      background: #EFF6FF;
+      color: #1E40AF;
+      border-color: #BFDBFE;
+    }
+
+    .privacy-strip {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .privacy-strip-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .privacy-strip-left svg {
+      color: var(--primary);
+    }
+
+    .privacy-strip-text {
+      line-height: 1.35;
+    }
+
+    .privacy-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Desktop Top Tabs */
+    .desktop-nav {
+      display: none;
+      margin-top: 10px;
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .desktop-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .desktop-tab-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .desktop-tab-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* Sticky Overall Progress */
+    .sticky-progress-wrap {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #F0F2F5;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .progress-label {
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-counts {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0F766E, #14B8A6);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Main Container */
+    .main-content {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 14px 16px calc(var(--tab-height) + 34px + env(safe-area-inset-bottom));
+    }
+
+    .view-panel {
+      display: none;
+    }
+
+    .view-panel.active {
+      display: block;
+      animation: fadeIn 0.16s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card + .card {
+      margin-top: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: -0.015em;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 3px 0 0;
+    }
+
+    /* Quick Copy Bar */
+    .copy-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .copy-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .copy-bar-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .copy-bar-edit {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .copy-bar-edit:hover {
+      background: var(--primary-soft);
+    }
+
+    .copy-bar-preview {
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: var(--surface-subtle);
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #EEF0F3;
+    }
+
+    .copy-bar-preview.is-empty {
+      color: var(--text-muted);
+    }
+
+    .copy-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .copy-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .copy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s;
+      min-height: 34px;
+    }
+
+    .copy-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .copy-pill:active {
+      transform: scale(0.97);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .btn-soft:hover {
+      background: #D1FAE5;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #FECACA;
+    }
+
+    .btn-danger:hover {
+      background: #FEE2E2;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    .btn-icon {
+      min-width: 34px;
+      min-height: 34px;
+      padding: 0;
+      border-radius: 8px;
+      color: var(--text-muted);
+    }
+
+    .btn-icon:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    /* Search & Filter Controls */
+    .controls-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 34px 0 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    .search-clear:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .timing-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .cat-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 4px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .cat-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Category Sections */
+    .cat-section {
+      margin-bottom: 14px;
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 0 2px;
+    }
+
+    .cat-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .cat-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .cat-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cat-mini-bar {
+      width: 72px;
+      height: 6px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .cat-mini-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .item-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .item-card.is-done {
+      background: #FAFBFB;
+      border-color: #E5E7EB;
+    }
+
+    .item-card.is-done .item-name {
+      color: var(--text-muted);
+      text-decoration: line-through;
+      text-decoration-color: #9CA3AF;
+    }
+
+    .item-card.is-highlighted {
+      border-color: #F59E0B;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+      background: #FFFDF7;
+    }
+
+    .item-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .check-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.15s;
+      color: transparent;
+    }
+
+    .check-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .item-card.is-done .check-btn {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-name-wrap {
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .item-tip {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .item-path {
+      font-size: 11.5px;
+      color: var(--primary);
+      background: #F0FDFA;
+      border-radius: 6px;
+      padding: 2px 7px;
+      margin-top: 5px;
+      display: inline-block;
+      max-width: 100%;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+
+    .item-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 7px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-before {
+      background: #FEF3C7;
+      color: #92400E;
+    }
+
+    .badge-day {
+      background: #FEE2E2;
+      color: #991B1B;
+    }
+
+    .badge-after {
+      background: #EFF6FF;
+      color: #1E40AF;
+    }
+
+    .badge-req {
+      background: #ECFDF5;
+      color: #065F46;
+    }
+
+    .badge-opt {
+      background: #F3F4F6;
+      color: #4B5563;
+      font-weight: 600;
+    }
+
+    .badge-custom {
+      background: #F5F3FF;
+      color: #5B21B6;
+    }
+
+    .badge-app {
+      background: #F0FDFA;
+      color: #0F766E;
+      border: 1px solid #CCFBF1;
+      font-weight: 600;
+    }
+
+    .toast-action-link {
+      color: #5EEAD4;
+      text-decoration: underline;
+      font-weight: 700;
+      margin-left: 4px;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+
+    .toast-action-link:hover {
+      color: #99F6E4;
+    }
+
+    .app-toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .app-toggle-inline .switch {
+      width: 34px;
+      height: 20px;
+    }
+
+    .app-toggle-inline .slider::before {
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+    }
+
+    .app-toggle-inline .switch input:checked + .slider::before {
+      transform: translateX(14px);
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px dashed #ECEEF1;
+      flex-wrap: wrap;
+    }
+
+    .item-action-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .item-memo-row {
+      margin-top: 8px;
+    }
+
+    .item-memo-input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #E5E7EB;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      font-size: 12.5px;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .item-memo-input::placeholder {
+      color: #9CA3AF;
+    }
+
+    .item-memo-input:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+      outline: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 32px;
+      height: 32px;
+      color: #9CA3AF;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+    }
+
+    /* Form Grid (Profile) */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 13px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .field-req {
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .field-opt {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+    }
+
+    .textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .input-with-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-btn .input {
+      padding-right: 44px;
+    }
+
+    .input-inline-btn {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .input-inline-btn:hover {
+      background: var(--surface-muted);
+      color: var(--text);
+    }
+
+    .addr-search-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .addr-search-row .input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .addr-search-row .btn {
+      flex-shrink: 0;
+      padding: 0 13px;
+    }
+
+    .inline-notice {
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--warning-soft);
+      border: 1px solid #FCD34D;
+      color: #92400E;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .inline-notice.visible {
+      display: flex;
+    }
+
+    .postcode-sheet {
+      max-width: 520px;
+      padding: 14px;
+    }
+
+    .postcode-embed-box {
+      position: relative;
+      width: 100%;
+      height: 450px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--surface-subtle);
+      pointer-events: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .postcode-embed-box iframe {
+      pointer-events: auto !important;
+      border: 0 !important;
+    }
+
+    .postcode-status {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      background: var(--surface-subtle);
+    }
+
+    .postcode-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid var(--border-strong);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: pcSpin 0.8s linear infinite;
+    }
+
+    @keyframes pcSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .toggle-info-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .toggle-info-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #CBD5E1;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Templates */
+    .template-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .template-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .template-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .template-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .template-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .template-body {
+      width: 100%;
+      min-height: 126px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      resize: vertical;
+    }
+
+    .template-body:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    /* Scanner */
+    .scanner-samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+
+    .scan-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .stat-val.is-warn {
+      color: var(--warning);
+    }
+
+    .stat-val.is-ok {
+      color: var(--primary);
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .scan-result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scan-result-item.is-unchecked {
+      border-color: #FCD34D;
+      background: #FFFDF7;
+    }
+
+    .scan-result-item.is-checked {
+      background: var(--surface-subtle);
+      opacity: 0.85;
+    }
+
+    .scan-keywords {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Data Management Actions */
+    .profile-save-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .save-status-text {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .save-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .data-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .data-action-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .data-action-help {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      padding: 0 2px;
+    }
+
+    .apt-collapse-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .apt-collapse-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .apt-collapse-body.collapsed {
+      display: none;
+    }
+
+    .kapt-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 14px;
+    }
+
+    .kapt-banner-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #065F46;
+    }
+
+    .kapt-banner-sub {
+      font-size: 12px;
+      color: #047857;
+      margin-top: 2px;
+    }
+
+    .moving-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .moving-add-row .input {
+      flex: 1;
+      min-width: 170px;
+      height: 40px;
+      padding: 0 12px;
+    }
+
+    .moving-add-row .select {
+      width: auto;
+      min-width: 140px;
+      height: 40px;
+      padding: 0 10px;
+    }
+
+    /* Bottom Navigation (Mobile) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      height: calc(var(--tab-height) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      transition: color 0.15s;
+      position: relative;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+    }
+
+    .nav-tab.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22%;
+      right: 22%;
+      height: 2.5px;
+      border-radius: 0 0 4px 4px;
+      background: var(--primary);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(17, 24, 39, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tab-height) + 18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: calc(100% - 32px);
+      max-width: 420px;
+    }
+
+    .toast {
+      background: #111827;
+      color: #FFFFFF;
+      padding: 10px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      animation: toastIn 0.18s ease;
+      max-width: 100%;
+      text-align: center;
+    }
+
+    .toast.is-warn {
+      background: #92400E;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Desktop Adjustments */
+    @media (min-width: 720px) {
+      .header-inner {
+        padding: 14px 20px 12px;
+      }
+
+      .desktop-nav {
+        display: flex;
+      }
+
+      .bottom-nav {
+        display: none;
+      }
+
+      .main-content {
+        padding: 18px 20px 44px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .field-span-2 {
+        grid-column: span 2;
+      }
+
+      .item-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .template-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .data-actions {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .modal-backdrop {
+        align-items: center;
+      }
+
+      .toast-container {
+        bottom: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5z"/>
+              <path d="M9 14l2 2 4-4"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">이사 주소 변경 매니저</h1>
+            <div class="brand-sub">오프라인 로컬 저장 · 일괄 관리 도구</div>
+          </div>
+        </div>
+        <div class="header-badges">
+          <button type="button" id="headerDdayBtn" class="dday-badge is-empty" title="이사 예정일 설정">이사일 미설정</button>
+        </div>
+      </div>
+
+      <div class="privacy-strip">
+        <div class="privacy-strip-left">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+          <span class="privacy-strip-text">입력한 주소는 이 기기에만 저장됩니다. 주소 검색 시에만 카카오 우편번호 서비스를 호출합니다.</span>
+        </div>
+        <span class="privacy-pill">로컬 전용</span>
+      </div>
+
+      <div class="sticky-progress-wrap">
+        <div class="progress-meta">
+          <span class="progress-label">
+            전체 진행률
+          </span>
+          <span class="progress-counts" id="overallProgressText">완료 0 / 0 · 0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="overallProgressBarWrap">
+          <div class="progress-fill" id="overallProgressBar" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="주요 메뉴">
+        <button type="button" class="desktop-tab-btn active" data-tab="checklist">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>주소 변경</span>
+        </button>
+        <button type="button" class="desktop-tab-btn" data-tab="moving">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+          <span>이사 체크</span>
+        </button>
+        <button type="button" class="desktop-tab-btn" data-tab="templates">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>문구 생성</span>
+        </button>
+        <button type="button" class="desktop-tab-btn" data-tab="scanner">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span>빠뜨린 곳</span>
+        </button>
+        <button type="button" class="desktop-tab-btn" data-tab="profile">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>내 주소</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Quick 1-Tap Copy Bar (visible on checklist & templates) -->
+    <section class="copy-bar" id="quickCopyBar" aria-label="빠른 복사">
+      <div class="copy-bar-top">
+        <span class="copy-bar-label">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          원탭 빠른 복사
+        </span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label class="app-toggle-inline" title="모바일에서 설치된 앱으로 먼저 실행">
+            <span>앱 우선 열기</span>
+            <span class="switch">
+              <input type="checkbox" id="preferAppToggleQuick" aria-label="앱 우선 열기 토글">
+              <span class="slider"></span>
+            </span>
+          </label>
+          <button type="button" class="copy-bar-edit" id="goProfileBtn">주소 편집</button>
+        </div>
+      </div>
+      <div class="copy-bar-preview is-empty" id="quickAddrPreview">새 주소를 입력하면 여기에서 한 번에 복사할 수 있습니다</div>
+      <div class="copy-pills">
+        <button type="button" class="copy-pill" data-copy="full">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>전체 주소</span>
+        </button>
+        <button type="button" class="copy-pill" data-copy="roadDetail">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>도로명+상세</span>
+        </button>
+        <button type="button" class="copy-pill" data-copy="zip">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/></svg>
+          <span>우편번호</span>
+        </button>
+        <button type="button" class="copy-pill" data-copy="entrance">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>현관 비번</span>
+        </button>
+        <button type="button" class="copy-pill" data-copy="memo">
+          <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>배송 메모</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: CHECKLIST -->
+    <section id="view-checklist" class="view-panel active" aria-label="체크리스트">
+      <div class="controls-panel">
+        <div class="search-row">
+          <div class="search-box">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="서비스명, 카테고리, 메모 검색" autocomplete="off">
+            <button type="button" id="searchClearBtn" class="search-clear" aria-label="검색어 지우기">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <button type="button" class="btn btn-primary" id="openAddModalBtn">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>추가</span>
+          </button>
+        </div>
+
+        <div class="filter-row">
+          <div class="segmented" role="group" aria-label="완료 상태 필터">
+            <button type="button" class="seg-btn active" data-status="all">전체</button>
+            <button type="button" class="seg-btn" data-status="pending">미완료</button>
+            <button type="button" class="seg-btn" data-status="done">완료</button>
+          </div>
+          <div class="timing-pills" role="group" aria-label="시기 필터">
+            <button type="button" class="chip active" data-timing="all">전체 시기</button>
+            <button type="button" class="chip" data-timing="이사 전">이사 전</button>
+            <button type="button" class="chip" data-timing="이사 당일">이사 당일</button>
+            <button type="button" class="chip" data-timing="이사 후">이사 후</button>
+          </div>
+        </div>
+
+        <div class="cat-chips" id="categoryFilterChips" role="group" aria-label="카테고리 필터"></div>
+      </div>
+
+      <div id="checklistContainer"></div>
+    </section>
+
+    <!-- VIEW 1B: MOVING PREPARATION CHECKLIST & NEW APT RULES -->
+    <section id="view-moving" class="view-panel" aria-label="이사 체크리스트">
+      <div class="card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+              <span>이사 준비 체크리스트</span>
+            </h2>
+            <p class="card-desc">D-30부터 이사 직후까지 시기별로 놓치기 쉬운 이사 준비를 관리하세요.</p>
+          </div>
+          <span class="progress-counts" id="movingProgressText" style="font-size:12.5px;">완료 0 / 0 · 0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="movingProgressBarWrap">
+          <div class="progress-fill" id="movingProgressBar" style="width: 0%;"></div>
+        </div>
+        <form id="addMovingTaskForm" class="moving-add-row">
+          <select id="newMovingStage" class="select" aria-label="이사 준비 단계">
+            <option value="이사 D-30 ~ D-14">이사 D-30 ~ D-14</option>
+            <option value="이사 D-7 ~ D-1">이사 D-7 ~ D-1</option>
+            <option value="이사 당일">이사 당일</option>
+            <option value="이사 직후 (D+1~14)">이사 직후 (D+1~14)</option>
+          </select>
+          <input type="text" id="newMovingTitle" class="input" placeholder="직접 할 일 추가 (예: 커튼 실측 예약)" required>
+          <button type="submit" class="btn btn-primary" style="height:40px;">추가</button>
+        </form>
+      </div>
+
+      <!-- New Apartment Management Rules Card -->
+      <div class="card" style="margin-top:12px;">
+        <button type="button" class="apt-collapse-btn" id="toggleAptRulesBtn" aria-expanded="true">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/></svg>
+              <span>신규 아파트 관리규약 · 입주 정보</span>
+            </h2>
+            <p class="card-desc">새 집 관리사무소 연락처, 이사·주차·분리수거 규정을 한곳에 기록해 두세요.</p>
+          </div>
+          <svg id="aptChevronIcon" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform 0.2s;"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+
+        <div class="apt-collapse-body" id="aptRulesBody">
+          <div class="kapt-banner">
+            <div>
+              <div class="kapt-banner-title">K-apt 공동주택관리정보시스템</div>
+              <div class="kapt-banner-sub">경로: 단지명 검색 → 관리규약 · 관리비 · 단지정보 열람</div>
+            </div>
+            <a href="https://www.k-apt.go.kr" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span>K-apt 열기</span>
+            </a>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group field-span-2">
+              <label for="aptRuleUrl" class="field-label">관리규약 링크 / 문서 주소 <span class="field-opt">(선택)</span></label>
+              <div class="addr-search-row">
+                <input type="url" id="aptRuleUrl" class="input" placeholder="https://...">
+                <button type="button" class="btn btn-soft btn-sm" id="openAptRuleUrlBtn" style="min-height:42px;">열기</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="aptOfficePhone" class="field-label">관리사무소 전화번호</label>
+              <div class="addr-search-row">
+                <input type="tel" id="aptOfficePhone" class="input" placeholder="예: 031-123-4567">
+                <a href="tel:" id="callAptOfficeBtn" class="btn btn-secondary btn-sm" style="min-height:42px; text-decoration:none;">전화</a>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="aptMoveHours" class="field-label">이사·엘리베이터 이용 시간 / 공사 규정</label>
+              <input type="text" id="aptMoveHours" class="input" placeholder="예: 평일 09:00~17:00, 사전 예약 필수">
+            </div>
+
+            <div class="field-group">
+              <label for="aptParkingRule" class="field-label">주차 등록 규정 / 세대당 대수</label>
+              <input type="text" id="aptParkingRule" class="input" placeholder="예: 세대당 1대 무료, 추가 차량 월 3만원">
+            </div>
+
+            <div class="field-group">
+              <label for="aptTrashRule" class="field-label">분리수거 요일 · 음식물 버리는 곳</label>
+              <input type="text" id="aptTrashRule" class="input" placeholder="예: 수/토 저녁, 지하1층 RFID 카드">
+            </div>
+
+            <div class="field-group field-span-2">
+              <label for="aptExtraNote" class="field-label">관리규약 핵심 메모</label>
+              <textarea id="aptExtraNote" class="textarea" style="min-height:84px;" placeholder="반려동물, 층간소음 안내, 입주 지원금/장기수선충당금 등 기억할 규정"></textarea>
+            </div>
+          </div>
+
+          <div class="profile-save-bar">
+            <div class="save-status-text" id="aptSaveStatus">
+              <span class="save-status-dot" aria-hidden="true"></span>
+              <span>자동 저장됨 · 기록 백업에 함께 포함됩니다</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="saveAptRulesBtn" style="min-height:38px; padding:0 14px;">입주 정보 저장</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="movingChecklistContainer" style="margin-top:14px;"></div>
+    </section>
+
+    <!-- VIEW 2: MESSAGE TEMPLATES -->
+    <section id="view-templates" class="view-panel" aria-label="안내 문구 생성">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>안내 문구 생성</span>
+            </h2>
+            <p class="card-desc">저장한 새 주소·우편번호·이사 예정일이 자동으로 채워집니다. 복사 전에 직접 다듬을 수도 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info-title">공동현관 비밀번호 포함</div>
+            <div class="toggle-info-desc">렌탈·AS·배송 기사 안내 문구에 공동현관 비밀번호를 함께 표시합니다.</div>
+          </div>
+          <label class="switch" aria-label="공동현관 비밀번호 포함 토글">
+            <input type="checkbox" id="tplIncludeEntrance">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row" style="margin-bottom: 14px;">
+          <div>
+            <div class="toggle-info-title">전달 문구에 우편번호·배송 메모 포함</div>
+            <div class="toggle-info-desc">직장·거래처·기사 방문 문구에 우편번호와 배송 요청 메모를 추가합니다.</div>
+          </div>
+          <label class="switch" aria-label="우편번호 및 배송 메모 포함 토글">
+            <input type="checkbox" id="tplIncludeExtra" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="template-grid" id="templateGrid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: FORGOTTEN SERVICE SCANNER -->
+    <section id="view-scanner" class="view-panel" aria-label="빠뜨린 곳 찾기">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <span>빠뜨린 곳 찾기</span>
+            </h2>
+            <p class="card-desc">최근 받은 문자·결제 알림·배송 안내 내용을 붙여넣으면 미완료 체크리스트 항목을 찾아냅니다. 모든 분석은 기기 안에서만 실행됩니다.</p>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="scannerInput" class="field-label">문자·알림 내용 붙여넣기</label>
+          <textarea id="scannerInput" class="textarea" style="min-height: 120px;" placeholder="예: [쿠팡] 로켓배송 도착 예정 / [삼성카드] 명세서 발송 / [삼천리] 도시가스 요금 청구 / [코웨이] 정수기 점검 안내"></textarea>
+        </div>
+
+        <div class="scanner-samples">
+          <button type="button" class="btn btn-secondary btn-sm" id="loadSampleBtn">예시 문자 불러오기</button>
+          <button type="button" class="btn btn-primary btn-sm" id="runScanBtn">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <span>키워드 분석</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="clearScanBtn">지우기</button>
+        </div>
+
+        <div id="scannerResults"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PROFILE & SETTINGS -->
+    <section id="view-profile" class="view-panel" aria-label="내 새 주소 프로필">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>내 새 주소 프로필</span>
+            </h2>
+            <p class="card-desc">입력 즉시 기기 내부 저장소에만 자동 저장됩니다.</p>
+          </div>
+          <span class="dday-badge is-empty" id="profileDdayBadge">미설정</span>
+        </div>
+
+        <div id="postcodeFallbackNotice" class="inline-notice" role="status" aria-live="polite">
+          <svg class="svg-icon svg-icon-sm" style="margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div>
+            <strong id="postcodeFallbackTitle">주소 검색 창을 불러오지 못해 직접 입력 모드로 전환했습니다.</strong>
+            <div style="margin-top:2px;">오프라인 상태이거나 외부 팝업이 차단된 환경입니다. 아래 입력란에 도로명 주소와 우편번호를 직접 입력해 주세요.</div>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field-group field-span-2">
+            <label for="oldAddress" class="field-label">이전 주소 <span class="field-opt">(선택)</span></label>
+            <div class="addr-search-row">
+              <input type="text" id="oldAddress" class="input" placeholder="예: 경기도 의왕시 부곡로 123">
+              <button type="button" class="btn btn-secondary btn-sm" id="searchOldAddrBtn" style="min-height:42px;">
+                <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <span>주소 검색</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group field-span-2">
+            <label for="oldAddrDetail" class="field-label">이전 주소 상세 (동·호수) <span class="field-opt">(선택)</span></label>
+            <input type="text" id="oldAddrDetail" class="input" placeholder="예: 101동 502호 (이사업체·도시가스 전출 안내용)">
+          </div>
+
+          <div class="field-group field-span-2">
+            <label for="newRoadAddress" class="field-label">새 도로명 주소 <span class="field-req">필수</span></label>
+            <div class="addr-search-row">
+              <input type="text" id="newRoadAddress" class="input" placeholder="예: 경기도 의왕시 ○○로 45">
+              <button type="button" class="btn btn-primary" id="searchNewAddrBtn">
+                <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <span>주소 검색</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="newDetailAddress" class="field-label">상세 주소 (동·호수)</label>
+            <input type="text" id="newDetailAddress" class="input" placeholder="예: 102동 1204호">
+          </div>
+
+          <div class="field-group">
+            <label for="newZipCode" class="field-label">우편번호 <span class="field-req">필수</span></label>
+            <input type="text" id="newZipCode" class="input" inputmode="numeric" maxlength="6" placeholder="예: 16082">
+          </div>
+
+          <div class="field-group">
+            <label for="entranceCode" class="field-label">공동현관 비밀번호 <span class="field-opt">(선택)</span></label>
+            <div class="input-with-btn">
+              <input type="password" id="entranceCode" class="input" placeholder="예: #1234*" autocomplete="off">
+              <button type="button" id="toggleEntranceBtn" class="input-inline-btn" aria-label="공동현관 비밀번호 보기 또는 숨기기">
+                <svg id="eyeIconShow" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eyeIconHide" class="svg-icon" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="moveDate" class="field-label">이사 예정일 <span class="field-req">D-day 자동 계산</span></label>
+            <input type="date" id="moveDate" class="input">
+          </div>
+
+          <div class="field-group field-span-2">
+            <label for="deliveryMemo" class="field-label">배송 요청 메모</label>
+            <input type="text" id="deliveryMemo" class="input" placeholder="예: 문 앞에 놓아주세요. 벨 누르지 말아주세요.">
+          </div>
+        </div>
+
+        <div class="profile-save-bar">
+          <div class="save-status-text" id="profileSaveStatus" role="status" aria-live="polite">
+            <span class="save-status-dot" aria-hidden="true"></span>
+            <span>자동 저장됨 · 수정 후 저장 버튼을 눌러도 됩니다</span>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveProfileBtn" style="min-width: 132px;">
+            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>내 주소 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span>기록 백업 · 복원</span>
+            </h2>
+            <p class="card-desc">휴대폰을 바꾸거나 초기화할 때를 대비해 내 주소와 체크 기록을 파일로 저장하고 복원할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="toggle-row" style="margin-bottom:14px;">
+          <div>
+            <div class="toggle-info-title">앱 우선 열기</div>
+            <div class="toggle-info-desc">모바일에서 지원 서비스(쿠팡·네이버·배민·카카오뱅크·토스 등)를 설치된 앱으로 먼저 열고, 실패 시 웹으로 안내합니다.</div>
+          </div>
+          <label class="switch" aria-label="설정 앱 우선 열기 토글">
+            <input type="checkbox" id="preferAppToggleProfile">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="data-actions">
+          <div class="data-action-box">
+            <button type="button" class="btn btn-soft" id="exportJsonBtn">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>백업 파일 저장</span>
+            </button>
+            <div class="data-action-help">휴대폰을 바꾸거나 초기화할 때를 대비해 내 주소와 체크 기록을 파일로 저장합니다.</div>
+          </div>
+          <div class="data-action-box">
+            <button type="button" class="btn btn-secondary" id="importJsonBtn">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>백업 파일 불러오기</span>
+            </button>
+            <div class="data-action-help">미리 저장해 둔 백업 파일을 골라 내 주소와 체크 기록을 그대로 복원합니다.</div>
+          </div>
+          <div class="data-action-box">
+            <button type="button" class="btn btn-danger" id="resetDataBtn">
+              <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span>전체 초기화</span>
+            </button>
+            <div class="data-action-help">저장한 주소와 모든 체크 기록을 처음 상태로 지웁니다.</div>
+          </div>
+        </div>
+        <input type="file" id="importFileInput" accept="application/json,.json" style="display:none;">
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="bottom-nav" aria-label="하단 메뉴">
+    <button type="button" class="nav-tab active" data-tab="checklist">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>주소 변경</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="moving">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+      <span>이사 체크</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="templates">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span>문구 생성</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="scanner">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <span>빠뜨린 곳</span>
+    </button>
+    <button type="button" class="nav-tab" data-tab="profile">
+      <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>내 주소</span>
+    </button>
+  </nav>
+
+  <!-- Add Custom Item Modal -->
+  <div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 class="modal-title" id="addModalTitle">항목 직접 추가</h3>
+        <button type="button" class="btn-icon" id="closeAddModalBtn" aria-label="닫기">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="addItemForm" class="form-grid" style="grid-template-columns: 1fr;">
+        <div class="field-group">
+          <label for="customName" class="field-label">서비스/기관명 <span class="field-req">필수</span></label>
+          <input type="text" id="customName" class="input" placeholder="예: 동네 세탁소 정기수거" required>
+        </div>
+        <div class="field-group">
+          <label for="customCategory" class="field-label">카테고리</label>
+          <select id="customCategory" class="select"></select>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="field-group">
+            <label for="customTiming" class="field-label">변경 시기</label>
+            <select id="customTiming" class="select">
+              <option value="이사 전">이사 전</option>
+              <option value="이사 당일">이사 당일</option>
+              <option value="이사 후" selected>이사 후</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="customPriority" class="field-label">우선순위</label>
+            <select id="customPriority" class="select">
+              <option value="필수">필수</option>
+              <option value="선택" selected>선택</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="customUrl" class="field-label">공식 홈페이지 주소 <span class="field-opt">(선택)</span></label>
+          <input type="url" id="customUrl" class="input" placeholder="https://example.com">
+        </div>
+        <div class="field-group">
+          <label for="customMemo" class="field-label">참고 메모 <span class="field-opt">(선택)</span></label>
+          <input type="text" id="customMemo" class="input" placeholder="고객센터 번호, 접수 방법 등">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelAddModalBtn">취소</button>
+          <button type="submit" class="btn btn-primary">목록에 추가</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (In-page replacement for window.confirm) -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-sheet" style="max-width: 380px;">
+      <div class="modal-head">
+        <h3 class="modal-title" id="confirmModalTitle">확인</h3>
+      </div>
+      <p id="confirmModalMessage" style="margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.55;"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="confirmCancelBtn">취소</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kakao/Daum Postcode Search Modal -->
+  <div class="modal-backdrop" id="postcodeModal" role="dialog" aria-modal="true" aria-labelledby="postcodeModalTitle">
+    <div class="modal-sheet postcode-sheet">
+      <div class="modal-head" style="margin-bottom:10px;">
+        <div>
+          <h3 class="modal-title" id="postcodeModalTitle">주소 검색</h3>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">카카오/다음 우편번호 서비스 · 도로명 또는 건물명 검색</div>
+        </div>
+        <button type="button" class="btn-icon" id="closePostcodeModalBtn" aria-label="주소 검색 닫기">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="postcodeEmbedContainer" class="postcode-embed-box">
+        <div class="postcode-status" id="postcodeLoadingState">
+          <div class="postcode-spinner"></div>
+          <span>주소 검색 창을 불러오는 중입니다...</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; font-size:11.5px; color:var(--text-muted);">
+        <span>클릭이 안 되면 새 창으로 검색해 보세요.</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" class="btn btn-soft btn-sm" id="popupPostcodeBtn">새 창으로 검색</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="manualEntryBtn">직접 입력</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'moving_address_manager_v1';
+
+      var CATEGORIES = [
+        '공공·전입신고',
+        '금융·카드·보험',
+        '통신·인터넷',
+        '쇼핑·배달',
+        '공과금·관리비',
+        '생활·구독·차량',
+        '아이·병원·학교'
+      ];
+
+      var DEFAULT_ITEMS = [
+        // 공공·전입신고 (8)
+        { id: 'pub-gov24', category: '공공·전입신고', name: '정부24 전입신고', timing: '이사 당일', priority: '필수', url: 'https://www.gov.kr/mw/AA020InfoCappView.do?CappBizCD=13100000016', tip: '이사 후 14일 이내 신고 필수 (온라인 또는 주민센터)', path: '경로: 바로가기 → 신고하기 → 본인인증 → 전입신고', keywords: ['정부24', '전입신고', '주민센터', '주민등록'] },
+        { id: 'pub-rtms', category: '공공·전입신고', name: '부동산 거래관리시스템 (확정일자)', timing: '이사 전', priority: '필수', url: 'https://rtms.molit.go.kr', tip: '임대차 계약 신고 및 확정일자 부여 확인', path: '경로: 지자체 선택 → 주택 임대차 계약신고 → 로그인', keywords: ['확정일자', '임대차', '부동산', '거래관리시스템'] },
+        { id: 'pub-epost', category: '공공·전입신고', name: '우체국 주거이전 서비스', timing: '이사 전', priority: '필수', url: 'https://service.epost.go.kr/front.RetrieveAddressMoveInfo.postal', tip: '이전 주소 우편물을 새 주소로 3개월간 자동 전송 (정부24 > 주거이전 우편물 전송서비스에서도 신청 가능)', path: '경로: 주거이전 서비스 신청 → 로그인 → 새 주소 입력', keywords: ['우체국', '주거이전', '우편물', '등기'] },
+        { id: 'pub-ktmoving', category: '공공·전입신고', name: 'KT 무빙 주소 일괄변경', timing: '이사 당일', priority: '필수', url: 'https://m.ktmoving.com/', tip: '은행·카드·보험 등 제휴 금융기관 주소 한 번에 변경', path: '경로: 주소변경 신청 → 본인인증 → 변경 기관 선택', keywords: ['kt무빙', '무빙', '일괄변경', '주소변경'] },
+        { id: 'pub-nhis', category: '공공·전입신고', name: '국민건강보험', timing: '이사 후', priority: '필수', url: 'https://www.nhis.or.kr', tip: '전입신고 시 자동 반영되나 우편물 수령지 확인 권장', path: '경로: 로그인 → 마이페이지 → 개인정보/우편물 수령지', keywords: ['건강보험', '국민건강보험', '건보'] },
+        { id: 'pub-nps', category: '공공·전입신고', name: '국민연금공단', timing: '이사 후', priority: '선택', url: 'https://www.nps.or.kr', tip: '지역가입자·안내문 수령 주소 확인', path: '경로: 전자민원 → 개인민원 → 로그인 → 주소 변경', keywords: ['국민연금', '연금공단'] },
+        { id: 'pub-driver', category: '공공·전입신고', name: '운전면허·안전운전 통합민원', timing: '이사 후', priority: '선택', url: 'https://www.safedriving.or.kr', tip: '전입신고 시 면허 주소 자동 변경, 고지서 주소 확인', path: '경로: 로그인 → 마이페이지 → 회원정보/주소 확인', keywords: ['운전면허', '도로교통공단', '안전운전'] },
+        { id: 'pub-car', category: '공공·전입신고', name: '자동차365 (자동차 등록·검사)', timing: '이사 후', priority: '선택', url: 'https://www.car365.go.kr', tip: '자동차 검사 안내문 및 과태료 고지서 수령지 점검', path: '경로: 로그인 → 마이페이지 → 차량정보/주소 확인', keywords: ['자동차365', '자동차검사', '차량등록', '과태료'] },
+
+        // 금융·카드·보험 (11)
+        { id: 'fin-mainbank', category: '금융·카드·보험', name: '주거래은행 (KB·신한·하나·우리·NH)', timing: '이사 후', priority: '필수', url: 'https://m.ktmoving.com/', tip: '앱 내 내 정보에서 자택 주소 및 카드 배송지 수정', path: '경로: 주거래 은행 앱 → 금융주소 한번에', keywords: ['은행', '국민은행', '신한은행', '하나은행', '우리은행', '농협', '기업은행'] },
+        { id: 'fin-kakaobank', category: '금융·카드·보험', name: '카카오뱅크', timing: '이사 후', priority: '필수', url: 'https://www.kakaobank.com', appUrl: 'kakaobank://', tip: '앱 설정 > 내 정보 > 집 주소 변경', keywords: ['카카오뱅크', '카뱅'] },
+        { id: 'fin-tossbank', category: '금융·카드·보험', name: '토스뱅크', timing: '이사 후', priority: '필수', url: 'https://www.tossbank.com', appUrl: 'supertoss://', tip: '토스 앱 > 전체 > 설정 > 내 정보 수정', keywords: ['토스', '토스뱅크', 'toss'] },
+        { id: 'fin-shinhan', category: '금융·카드·보험', name: '신한카드', timing: '이사 후', priority: '필수', url: 'https://www.shinhancard.com', tip: '카드 청구서·재발급 카드 배송지 변경', keywords: ['신한카드', '신한페이', 'sol페이'] },
+        { id: 'fin-samsung', category: '금융·카드·보험', name: '삼성카드', timing: '이사 후', priority: '필수', url: 'https://www.samsungcard.com', tip: '마이홈 > 회원정보 변경 > 자택 주소 수정', keywords: ['삼성카드', '모니모'] },
+        { id: 'fin-hyundai', category: '금융·카드·보험', name: '현대카드', timing: '이사 후', priority: '필수', url: 'https://www.hyundaicard.com', tip: '내 정보 관리에서 청구서·자택 주소 변경', keywords: ['현대카드'] },
+        { id: 'fin-kbcard', category: '금융·카드·보험', name: 'KB국민카드', timing: '이사 후', priority: '필수', url: 'https://card.kbcard.com', tip: 'KB Pay 앱에서 기본 주소 및 수령지 변경', keywords: ['kb국민카드', '국민카드', 'kb카드', 'kb pay'] },
+        { id: 'fin-lottecard', category: '금융·카드·보험', name: '롯데카드', timing: '이사 후', priority: '선택', url: 'https://www.lottecard.co.kr', tip: '디지로카 앱 > 내 정보 변경', keywords: ['롯데카드', '디지로카'] },
+        { id: 'fin-stock', category: '금융·카드·보험', name: '증권사 (미래에셋·키움·토스증권 등)', timing: '이사 후', priority: '선택', url: 'https://m.ktmoving.com/', tip: '거래 중인 증권사 앱에서 고객정보·우편물 수령지 변경', path: '경로: 증권사 앱 → 메뉴 → 고객정보/주소 변경', keywords: ['증권', '미래에셋', '키움', '한국투자', '삼성증권', 'nh투자', '토스증권'] },
+        { id: 'fin-carins', category: '금융·카드·보험', name: '자동차보험', timing: '이사 후', priority: '필수', url: 'https://m.ktmoving.com/', tip: '증권·만기 안내장 수령지 및 차량 주소 변경', path: '경로: 주거래 은행/보험사 앱 → 금융주소 한번에', keywords: ['자동차보험', '삼성화재', 'db손해', '현대해상', 'kb손해', '메리츠'] },
+        { id: 'fin-healthins', category: '금융·카드·보험', name: '실손·건강보험', timing: '이사 후', priority: '필수', url: 'https://m.ktmoving.com/', tip: '계약자 주소 변경으로 중요 고지서 누락 방지', path: '경로: 보험사 앱 → 마이페이지 → 개인정보/주소 변경', keywords: ['실손', '실비', '보험', '생명', '손해보험'] },
+
+        // 통신·인터넷 (5)
+        { id: 'tel-skt', category: '통신·인터넷', name: 'SKT 휴대폰', timing: '이사 후', priority: '필수', url: 'https://www.tworld.co.kr', tip: 'T월드 앱에서 청구지·계약자 주소 변경', keywords: ['skt', 'sk텔레콤', '티월드', 'tworld'] },
+        { id: 'tel-kt', category: '통신·인터넷', name: 'KT 휴대폰', timing: '이사 후', priority: '필수', url: 'https://www.kt.com', tip: '마이케이티 앱에서 요금 청구서 주소 변경', keywords: ['kt', '케이티', '마이케이티'] },
+        { id: 'tel-lgu', category: '통신·인터넷', name: 'LG U+ 휴대폰', timing: '이사 후', priority: '필수', url: 'https://www.lguplus.com', tip: '당신의 U+ 앱에서 고객정보 주소 변경', keywords: ['lgu+', 'lg u+', '유플러스', '엘지유플러스'] },
+        { id: 'tel-internet', category: '통신·인터넷', name: '인터넷·IPTV 이전 설치 예약', timing: '이사 전', priority: '필수', url: 'https://www.kt.com', tip: '최소 1~2주 전 설치 일정 예약 권장 (SKB·KT·LGU+)', keywords: ['인터넷', 'iptv', '와이파이', '설치기사', '이전설치', 'sk브로드밴드'] },
+        { id: 'tel-mvno', category: '통신·인터넷', name: '알뜰폰 (MVNO)', timing: '이사 후', priority: '선택', url: 'https://www.mvnohub.kr', tip: '이용 중인 알뜰폰 통신사 앱에서 청구 주소 수정', keywords: ['알뜰폰', 'mvno', '모바일', '리브엠', '헬로모바일'] },
+
+        // 쇼핑·배달 (13)
+        { id: 'shp-coupang', category: '쇼핑·배달', name: '쿠팡', timing: '이사 당일', priority: '필수', url: 'https://www.coupang.com', appUrl: 'coupang://', tip: '기본 배송지·새벽배송 공동현관 비밀번호·로켓프레시 수정', keywords: ['쿠팡', '로켓배송', '로켓프레시', 'coupang'] },
+        { id: 'shp-naver', category: '쇼핑·배달', name: '네이버', timing: '이사 당일', priority: '필수', url: 'https://www.naver.com', appUrl: 'naversearchapp://', tip: '네이버페이 배송지 관리에서 기본 주소지 변경', keywords: ['네이버', '네이버페이', '스마트스토어', 'naver'] },
+        { id: 'shp-ssg', category: '쇼핑·배달', name: 'SSG닷컴 (이마트몰)', timing: '이사 후', priority: '선택', url: 'https://www.ssg.com', appUrl: 'ssgapp://', tip: '쓱배송·새벽배송 기본 배송지 및 현관 출입 방법 변경', keywords: ['ssg', '쓱', '이마트몰', '신세계'] },
+        { id: 'shp-kurly', category: '쇼핑·배달', name: '컬리 (마켓컬리)', timing: '이사 당일', priority: '선택', url: 'https://www.kurly.com', appUrl: 'kurly://', tip: '샛별배송 가능 여부 및 공동현관 출입 정보 수정', keywords: ['컬리', '마켓컬리', '샛별배송', 'kurly'] },
+        { id: 'shp-oliveyoung', category: '쇼핑·배달', name: '올리브영', timing: '이사 후', priority: '선택', url: 'https://www.oliveyoung.co.kr', appUrl: 'oliveyoung://', tip: '오늘드림 기본 배송지 및 공동현관 비번 수정', keywords: ['올리브영', '오늘드림', 'oliveyoung'] },
+        { id: 'shp-gmarket', category: '쇼핑·배달', name: 'G마켓', timing: '이사 후', priority: '선택', url: 'https://www.gmarket.co.kr', tip: '나의 쇼핑정보 > 배송지 관리 수정', keywords: ['g마켓', '지마켓', 'gmarket'] },
+        { id: 'shp-auction', category: '쇼핑·배달', name: '옥션', timing: '이사 후', priority: '선택', url: 'https://www.auction.co.kr', tip: '마이옥션 > 회원정보·배송지 수정', keywords: ['옥션', 'auction'] },
+        { id: 'shp-11st', category: '쇼핑·배달', name: '11번가', timing: '이사 후', priority: '선택', url: 'https://www.11st.co.kr', tip: '나의 11번가 > 기본 배송지 변경', keywords: ['11번가', '십일번가', '11st'] },
+        { id: 'shp-musinsa', category: '쇼핑·배달', name: '무신사', timing: '이사 후', priority: '선택', url: 'https://www.musinsa.com', tip: '마이페이지 > 배송지 관리 수정', keywords: ['무신사', 'musinsa'] },
+        { id: 'shp-baemin', category: '쇼핑·배달', name: '배달의민족', timing: '이사 당일', priority: '필수', url: 'https://www.baemin.com', appUrl: 'baemin://', tip: '배달 주소·배달 요청사항(현관 비번 등) 업데이트', keywords: ['배달의민족', '배민', 'baemin'] },
+        { id: 'shp-coupangeats', category: '쇼핑·배달', name: '쿠팡이츠', timing: '이사 당일', priority: '선택', url: 'https://www.coupangeats.com', appUrl: 'coupangeats://', tip: '배달 받을 주소 및 공동현관 비밀번호 수정', keywords: ['쿠팡이츠', '이츠'] },
+        { id: 'shp-yogiyo', category: '쇼핑·배달', name: '요기요', timing: '이사 후', priority: '선택', url: 'https://www.yogiyo.co.kr', appUrl: 'yogiyoapp://', tip: '우리집 주소 재설정', keywords: ['요기요', 'yogiyo'] },
+        { id: 'shp-ohou', category: '쇼핑·배달', name: '오늘의집', timing: '이사 전', priority: '필수', url: 'https://ohou.se', appUrl: 'ohouse://', tip: '가구·인테리어 배송 예약 전 새 주소로 반드시 변경', keywords: ['오늘의집', 'ohou'] },
+
+        // 공과금·관리비 (6)
+        { id: 'utl-kepco', category: '공과금·관리비', name: '한전 (전기 명의·청구·정산)', timing: '이사 당일', priority: '필수', url: 'https://cyber.kepco.co.kr', tip: '이사 당일 전기 계량기 사진 촬영 및 자동이체 해지/신규', path: '경로: 한전ON → 민원신청 → 이사정산·명의변경', keywords: ['한전', '한국전력', '전기요금', '전기', 'kepco'] },
+        { id: 'utl-gas', category: '공과금·관리비', name: '도시가스 전출·전입 (삼천리/서울 등)', timing: '이사 전', priority: '필수', url: 'https://cs.samchully.co.kr', tip: '이사 2~3일 전 철거·연결 방문 예약 (지역 가스사 확인)', path: '경로: 지역 도시가스 앱/웹 → 이사신청(전입/전출)', keywords: ['도시가스', '가스', '삼천리', '서울도시가스', '귀뚜라미', '예스코', '코원에너지'] },
+        { id: 'utl-water', category: '공과금·관리비', name: '상하수도 요금 정산·변경', timing: '이사 당일', priority: '필수', url: 'https://www.gov.kr', tip: '관할 지자체 상하수도사업소 이사정산 및 자동이체 확인', path: '경로: 정부24 검색 → 상하수도 이사정산/명의변경', keywords: ['상하수도', '수도요금', '수도', '아리수'] },
+        { id: 'utl-mgmt', category: '공과금·관리비', name: '관리사무소 전입·관리비 정산', timing: '이사 당일', priority: '필수', url: 'https://www.gov.kr', tip: '기존 집 장기수선충당금 정산 및 새 집 전입 신고서 제출', path: '경로: 아파트 관리사무소 방문 또는 아파트아이 앱', keywords: ['관리사무소', '관리비', '장기수선충당금', '아파트아이'] },
+        { id: 'utl-parking', category: '공과금·관리비', name: '차량 주차 등록·출입카드 발급', timing: '이사 당일', priority: '필수', url: 'https://www.gov.kr', tip: '새 집 관리사무소 차량 등록 및 공동현관 카드 수령', path: '경로: 새 집 관리사무소 방문 (자동차등록증 지참)', keywords: ['주차등록', '주차', '출입카드'] },
+        { id: 'utl-citygas-seoul', category: '공과금·관리비', name: '서울도시가스 (서울·경기 일부)', timing: '이사 전', priority: '선택', url: 'https://www.seoulgas.co.kr', tip: '관할이 서울도시가스인 경우 앱/홈페이지에서 전출·전입 신청', path: '경로: 가스앱 → 이사 예약(전출/전입)', keywords: ['서울도시가스', '가스앱'] },
+
+        // 생활·구독·차량 (7)
+        { id: 'lif-coway', category: '생활·구독·차량', name: '코웨이 정수기·가전 렌탈', timing: '이사 전', priority: '선택', url: 'https://www.coway.com', tip: '이전 설치 일정 미리 예약 (기사 방문)', keywords: ['코웨이', '정수기', '렌탈', 'coway'] },
+        { id: 'lif-cuckoo', category: '생활·구독·차량', name: '쿠쿠·청호나이스·SK매직 렌탈', timing: '이사 전', priority: '선택', url: 'https://www.cuckoo.co.kr', tip: '사용 중인 가전 렌탈 고객센터에 이전 설치 접수', keywords: ['쿠쿠', '청호나이스', 'sk매직', 'lg케어솔루션', '비데', '공기청정기'] },
+        { id: 'lif-sub', category: '생활·구독·차량', name: '정기배송 (우유·생수·반찬·영양제)', timing: '이사 전', priority: '선택', url: 'https://www.naver.com', tip: '다음 회차 출고일 전 배송지 변경 또는 일시정지', keywords: ['정기배송', '우유', '생수', '반찬', '영양제', '구독', '제주삼다수'] },
+        { id: 'lif-news', category: '생활·구독·차량', name: '신문·잡지·도서 정기구독', timing: '이사 전', priority: '선택', url: 'https://www.epost.go.kr', tip: '발송 마감일 전 새 주소 전달', keywords: ['신문', '잡지', '정기구독'] },
+        { id: 'lif-bluehands', category: '생활·구독·차량', name: '블루핸즈·오토큐 정비소 주소', timing: '이사 후', priority: '선택', url: 'https://www.hyundai.com', tip: '정비 알림 및 리콜 우편물 수령지 변경', keywords: ['블루핸즈', '오토큐', '정비소', '리콜'] },
+        { id: 'lif-carapp', category: '생활·구독·차량', name: '차량 제조사 앱 (마이현대·기아 등)', timing: '이사 후', priority: '선택', url: 'https://www.kia.com', tip: '차량 등록 주소 및 서비스 알림 주소 업데이트', keywords: ['마이현대', '현대차', '기아', '제네시스', '차량앱'] },
+        { id: 'lif-hipass', category: '생활·구독·차량', name: '하이패스 단말기·카드 정보', timing: '이사 후', priority: '선택', url: 'https://www.hipass.co.kr', tip: '미납 통행료 고지서 수령 주소 변경', keywords: ['하이패스', '통행료', '도로공사', 'hipass'] },
+
+        // 아이·병원·학교 (4)
+        { id: 'fam-daycare', category: '아이·병원·학교', name: '어린이집·유치원', timing: '이사 전', priority: '선택', url: 'https://www.childcare.go.kr', tip: '등원 차량 위치·비상연락망·서류상 주소 변경 제출', keywords: ['어린이집', '유치원', '보육', '키즈노트'] },
+        { id: 'fam-hospital', category: '아이·병원·학교', name: '단골 병원·소아과·치과', timing: '이사 후', priority: '선택', url: 'https://www.hira.or.kr', tip: '진료 안내 문자 및 서류 발급용 주소 업데이트', keywords: ['병원', '소아과', '치과', '한의원', '의원', '진료'] },
+        { id: 'fam-nip', category: '아이·병원·학교', name: '예방접종 도우미', timing: '이사 후', priority: '선택', url: 'https://nip.kdca.go.kr', tip: '접종 알림 발송 및 새 동네 지정 의료기관 확인', keywords: ['예방접종', '질병관리청', '보건소'] },
+        { id: 'fam-school', category: '아이·병원·학교', name: '학교·학원·방과후', timing: '이사 전', priority: '선택', url: 'https://www.neis.go.kr', tip: '학교 전입 안내, 셔틀버스 탑승지 및 학원 주소 변경', keywords: ['학교', '초등학교', '학원', '방과후', '셔틀'] }
+      ];
+
+      function isMobileDevice() {
+        try {
+          return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+            || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 900);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      var DEFAULT_APP_URLS = {};
+      var DEFAULT_BY_ID = {};
+      DEFAULT_ITEMS.forEach(function (d) {
+        DEFAULT_BY_ID[d.id] = d;
+        if (d.appUrl) DEFAULT_APP_URLS[d.id] = d.appUrl;
+      });
+
+      var MOVING_STAGES = [
+        '이사 D-30 ~ D-14',
+        '이사 D-7 ~ D-1',
+        '이사 당일',
+        '이사 직후 (D+1~14)'
+      ];
+
+      var DEFAULT_MOVING_ITEMS = [
+        // 이사 D-30 ~ D-14
+        { id: 'mv-1', stage: '이사 D-30 ~ D-14', title: '포장이사 업체 계약', tip: '최소 2~3곳 방문 견적 비교 및 계약서·보험 확인' },
+        { id: 'mv-2', stage: '이사 D-30 ~ D-14', title: '입주청소·에어컨/가전 이전 설치 예약', tip: '성수기 주말은 조기 마감되므로 미리 예약' },
+        { id: 'mv-3', stage: '이사 D-30 ~ D-14', title: '대형폐기물·불용품 정리', tip: '지자체 스티커 발급 또는 무상수거 신청' },
+        { id: 'mv-4', stage: '이사 D-30 ~ D-14', title: '인터넷·IPTV 이전 신청', tip: '통신사 고객센터·앱으로 이사일 설치 일정 확정' },
+        { id: 'mv-5', stage: '이사 D-30 ~ D-14', title: '어린이집·유치원/학원 퇴원·입학 서류 준비', tip: '등원 차량 변경·생활기록부·보육료 전환 확인' },
+
+        // 이사 D-7 ~ D-1
+        { id: 'mv-6', stage: '이사 D-7 ~ D-1', title: '도시가스 전출·전입 예약', tip: '가스레인지 철거·연결 기사 방문 시간 확정' },
+        { id: 'mv-7', stage: '이사 D-7 ~ D-1', title: '기존/신규 아파트 관리실 엘리베이터 사용 예약', tip: '이사 시간대 중복 여부 및 사용료 확인' },
+        { id: 'mv-8', stage: '이사 D-7 ~ D-1', title: '관리비 중간정산 문의', tip: '장기수선충당금 정산 내역 미리 요청' },
+        { id: 'mv-9', stage: '이사 D-7 ~ D-1', title: '냉장고·세탁기 비우기', tip: '냉동식품 소비, 전날 전원 끄기 및 물 빼기' },
+        { id: 'mv-10', stage: '이사 D-7 ~ D-1', title: '귀중품·중요 서류·아이 필수품 따로 챙기기', tip: '계약서, 도장, 현금, 상비약, 충전기 직접 운반' },
+
+        // 이사 당일
+        { id: 'mv-11', stage: '이사 당일', title: '기존 집 전기·가스·수도 계량기 사진 촬영', tip: '정산 증빙용으로 숫자 선명하게 보관' },
+        { id: 'mv-12', stage: '이사 당일', title: '보일러·수도 동파/누수 확인', tip: '겨울철 외출모드 유지 및 밸브 잠금 점검' },
+        { id: 'mv-13', stage: '이사 당일', title: '도어락/카드키·우편함·음식물카드 인수인계', tip: '열쇠 개수 확인 및 관리실 반납 처리' },
+        { id: 'mv-14', stage: '이사 당일', title: '새 집 바닥·벽지·옵션 하자 사진 촬영', tip: '입주 전 상태 기록 (임대인·관리실 공유)' },
+        { id: 'mv-15', stage: '이사 당일', title: '짐 배치 확인 및 잔금 정산', tip: '파손·누락 여부 확인 후 이사업체·잔금 지급' },
+
+        // 이사 직후 (D+1~14)
+        { id: 'mv-16', stage: '이사 직후 (D+1~14)', title: '전입신고·확정일자/임대차신고', tip: '정부24 또는 주민센터 (이사 후 14일 이내 필수)' },
+        { id: 'mv-17', stage: '이사 직후 (D+1~14)', title: '새 아파트 관리실 입주카드·차량 주차등록', tip: '자동차등록증 지참 및 공동현관 출입카드 수령' },
+        { id: 'mv-18', stage: '이사 직후 (D+1~14)', title: '도어락 비밀번호 변경', tip: '마스터 비밀번호 및 출입카드 초기화 권장' },
+        { id: 'mv-19', stage: '이사 직후 (D+1~14)', title: '분리수거 요일·음식물쓰레기 방식 확인', tip: '배출 위치 및 RFID 카드 사용법 확인' }
+      ];
+
+      function createDefaultAptRules() {
+        return {
+          ruleUrl: '',
+          officePhone: '',
+          moveHours: '',
+          parkingRule: '',
+          trashRule: '',
+          extraNote: ''
+        };
+      }
+
+      function createDefaultState() {
+        return {
+          profile: {
+            oldAddress: '',
+            oldAddrDetail: '',
+            newRoadAddress: '',
+            newDetailAddress: '',
+            newZipCode: '',
+            entranceCode: '',
+            deliveryMemo: '',
+            moveDate: ''
+          },
+          items: DEFAULT_ITEMS.map(function (item) {
+            return {
+              id: item.id,
+              category: item.category,
+              name: item.name,
+              timing: item.timing,
+              priority: item.priority,
+              url: item.url,
+              appUrl: item.appUrl || '',
+              tip: item.tip,
+              path: item.path || '',
+              keywords: item.keywords.slice(),
+              done: false,
+              memo: '',
+              custom: false
+            };
+          }),
+          ui: {
+            activeTab: 'checklist',
+            tplIncludeEntrance: false,
+            tplIncludeExtra: true,
+            showEntranceCode: false,
+            preferAppOpen: isMobileDevice(),
+            aptRulesOpen: true
+          },
+          movingItems: DEFAULT_MOVING_ITEMS.map(function (it) {
+            return { id: it.id, stage: it.stage, title: it.title, tip: it.tip, done: false, memo: '', custom: false };
+          }),
+          aptRules: createDefaultAptRules()
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return createDefaultState();
+          var def = createDefaultState();
+          var mergedItems = Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items : def.items;
+          mergedItems = mergedItems.map(function (it) {
+            var defItem = DEFAULT_BY_ID[it.id];
+            if (!defItem) return it;
+            var patch = {};
+            if (!it.appUrl && defItem.appUrl) patch.appUrl = defItem.appUrl;
+            if (!it.path && defItem.path) patch.path = defItem.path;
+            if ((it.id === 'pub-gov24' && it.url === 'https://www.gov.kr')
+              || (it.id === 'pub-epost' && it.url === 'https://www.epost.go.kr')
+              || ((it.id === 'pub-ktmoving' || it.id === 'fin-mainbank' || it.id === 'fin-stock' || it.id === 'fin-carins' || it.id === 'fin-healthins') && it.url === 'https://www.ktmoving.com')) {
+              patch.url = defItem.url;
+            }
+            return Object.keys(patch).length ? Object.assign({}, it, patch) : it;
+          });
+          var mergedUi = Object.assign({}, def.ui, parsed.ui || {});
+          if (typeof mergedUi.preferAppOpen !== 'boolean') {
+            mergedUi.preferAppOpen = isMobileDevice();
+          }
+          return {
+            profile: Object.assign({}, def.profile, parsed.profile || {}),
+            items: mergedItems,
+            ui: mergedUi,
+            movingItems: Array.isArray(parsed.movingItems) && parsed.movingItems.length > 0 ? parsed.movingItems : def.movingItems,
+            aptRules: Object.assign({}, createDefaultAptRules(), parsed.aptRules || {})
+          };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('기기 저장 공간이 부족하거나 차단되었습니다.', true);
+        }
+      }
+
+      var state = loadState();
+      var filters = {
+        query: '',
+        status: 'all',
+        timing: 'all',
+        category: '전체'
+      };
+      var highlightedItemId = null;
+      var confirmCallback = null;
+      var templateEdits = {};
+
+      // DOM helpers
+      function el(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, isWarn) {
+        var container = el('toastContainer');
+        var t = document.createElement('div');
+        t.className = 'toast' + (isWarn ? ' is-warn' : '');
+        t.innerHTML = (isWarn
+          ? '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+          : '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#5EEAD4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>')
+          + '<span>' + escapeHtml(msg) + '</span>';
+        container.appendChild(t);
+        setTimeout(function () {
+          t.style.opacity = '0';
+          t.style.transform = 'translateY(6px)';
+          t.style.transition = 'all 0.2s ease';
+          setTimeout(function () {
+            if (t.parentNode) t.parentNode.removeChild(t);
+          }, 220);
+        }, 2200);
+      }
+
+      function showWebFallbackToast(itemName, webUrl) {
+        var container = el('toastContainer');
+        var t = document.createElement('div');
+        t.className = 'toast';
+        t.style.pointerEvents = 'auto';
+        t.innerHTML = '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#FCD34D" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+          + '<span>' + escapeHtml(itemName) + ' 앱이 열리지 않았습니다.</span>'
+          + '<a class="toast-action-link" href="' + escapeHtml(webUrl) + '" target="_blank" rel="noopener noreferrer">웹으로 열기</a>';
+        container.appendChild(t);
+        setTimeout(function () {
+          t.style.opacity = '0';
+          t.style.transform = 'translateY(6px)';
+          t.style.transition = 'all 0.2s ease';
+          setTimeout(function () {
+            if (t.parentNode) t.parentNode.removeChild(t);
+          }, 220);
+        }, 5000);
+      }
+
+      function copyText(text, successMsg) {
+        if (!text || !String(text).trim()) {
+          showToast('먼저 [내 주소]에서 해당 정보를 입력해 주세요.', true);
+          return false;
+        }
+        var value = String(text).trim();
+        var fallbackCopy = function () {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, value.length);
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) {
+              showToast(successMsg || '클립보드에 복사되었습니다.');
+            } else {
+              showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.', true);
+            }
+          } catch (e) {
+            showToast('복사에 실패했습니다.', true);
+          }
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(value).then(function () {
+            showToast(successMsg || '클립보드에 복사되었습니다.');
+          }).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+        return true;
+      }
+
+      // Formatting helpers
+      function getOldFullAddress() {
+        var o = (state.profile.oldAddress || '').trim();
+        var od = (state.profile.oldAddrDetail || '').trim();
+        return [o, od].filter(Boolean).join(' ');
+      }
+
+      function getRoadDetail() {
+        var r = (state.profile.newRoadAddress || '').trim();
+        var d = (state.profile.newDetailAddress || '').trim();
+        if (!r && !d) return '';
+        return [r, d].filter(Boolean).join(' ');
+      }
+
+      function getFullAddress() {
+        var z = (state.profile.newZipCode || '').trim();
+        var rd = getRoadDetail();
+        if (!rd) return z ? '(' + z + ')' : '';
+        return z ? '(' + z + ') ' + rd : rd;
+      }
+
+      function getDdayInfo(dateStr) {
+        if (!dateStr) return { label: '이사일 미설정', cls: 'is-empty' };
+        var parts = dateStr.split('-');
+        if (parts.length !== 3) return { label: '이사일 미설정', cls: 'is-empty' };
+        var target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (isNaN(target.getTime())) return { label: '이사일 미설정', cls: 'is-empty' };
+        var now = new Date();
+        var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        var diff = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        if (diff > 0) return { label: 'D-' + diff, cls: '' };
+        if (diff === 0) return { label: 'D-Day', cls: 'is-today' };
+        return { label: 'D+' + Math.abs(diff), cls: 'is-past' };
+      }
+
+      function formatKoreanDate(dateStr) {
+        if (!dateStr) return '미정';
+        var parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        return Number(parts[0]) + '년 ' + Number(parts[1]) + '월 ' + Number(parts[2]) + '일';
+      }
+
+      function isSafeHttpUrl(url) {
+        if (!url) return false;
+        try {
+          var u = new URL(url);
+          return u.protocol === 'https:' || u.protocol === 'http:';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      // Tabs
+      function switchTab(tabName) {
+        state.ui.activeTab = tabName;
+        saveState();
+
+        var panels = document.querySelectorAll('.view-panel');
+        for (var i = 0; i < panels.length; i++) {
+          panels[i].classList.toggle('active', panels[i].id === 'view-' + tabName);
+        }
+
+        var tabBtns = document.querySelectorAll('[data-tab]');
+        for (var j = 0; j < tabBtns.length; j++) {
+          tabBtns[j].classList.toggle('active', tabBtns[j].getAttribute('data-tab') === tabName);
+        }
+
+        el('quickCopyBar').style.display = (tabName === 'checklist' || tabName === 'templates') ? '' : 'none';
+
+        if (tabName === 'templates') {
+          renderTemplates();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Render Header & Quick Bar
+      function renderHeaderAndQuickBar() {
+        var total = state.items.length;
+        var done = state.items.filter(function (x) { return x.done; }).length;
+        var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        el('overallProgressText').textContent = '완료 ' + done + ' / ' + total + ' · ' + pct + '%';
+        el('overallProgressBar').style.width = pct + '%';
+        el('overallProgressBarWrap').setAttribute('aria-valuenow', String(pct));
+
+        var dday = getDdayInfo(state.profile.moveDate);
+        var headerBadge = el('headerDdayBtn');
+        headerBadge.textContent = dday.label;
+        headerBadge.className = 'dday-badge' + (dday.cls ? ' ' + dday.cls : '');
+
+        var profileBadge = el('profileDdayBadge');
+        profileBadge.textContent = dday.label;
+        profileBadge.className = 'dday-badge' + (dday.cls ? ' ' + dday.cls : '');
+
+        var full = getFullAddress();
+        var preview = el('quickAddrPreview');
+        if (full) {
+          preview.textContent = full;
+          preview.classList.remove('is-empty');
+        } else {
+          preview.textContent = '새 주소를 입력하면 여기에서 한 번에 복사할 수 있습니다';
+          preview.classList.add('is-empty');
+        }
+
+        var tQuick = el('preferAppToggleQuick');
+        var tProf = el('preferAppToggleProfile');
+        if (tQuick) tQuick.checked = !!state.ui.preferAppOpen;
+        if (tProf) tProf.checked = !!state.ui.preferAppOpen;
+      }
+
+      // Render Category Chips
+      function renderCategoryChips() {
+        var wrap = el('categoryFilterChips');
+        var cats = ['전체'].concat(CATEGORIES);
+        var html = '';
+        for (var i = 0; i < cats.length; i++) {
+          var c = cats[i];
+          var isActive = filters.category === c;
+          var count = c === '전체'
+            ? state.items.length
+            : state.items.filter(function (it) { return it.category === c; }).length;
+          html += '<button type="button" class="chip' + (isActive ? ' active' : '') + '" data-cat="' + escapeHtml(c) + '">'
+            + escapeHtml(c) + ' ' + count
+            + '</button>';
+        }
+        wrap.innerHTML = html;
+
+        // Also update custom modal category select
+        var select = el('customCategory');
+        if (select && select.options.length === 0) {
+          var optHtml = '';
+          for (var k = 0; k < CATEGORIES.length; k++) {
+            optHtml += '<option value="' + escapeHtml(CATEGORIES[k]) + '">' + escapeHtml(CATEGORIES[k]) + '</option>';
+          }
+          select.innerHTML = optHtml;
+        }
+      }
+
+      function timingBadgeClass(timing) {
+        if (timing === '이사 전') return 'badge-before';
+        if (timing === '이사 당일') return 'badge-day';
+        return 'badge-after';
+      }
+
+      // Render Checklist
+      function renderChecklist() {
+        renderHeaderAndQuickBar();
+        renderCategoryChips();
+
+        var container = el('checklistContainer');
+        var q = filters.query.trim().toLowerCase();
+
+        var filtered = state.items.filter(function (item) {
+          if (filters.status === 'pending' && item.done) return false;
+          if (filters.status === 'done' && !item.done) return false;
+          if (filters.timing !== 'all' && item.timing !== filters.timing) return false;
+          if (filters.category !== '전체' && item.category !== filters.category) return false;
+          if (q) {
+            var hay = [
+              item.name,
+              item.category,
+              item.tip || '',
+              item.memo || '',
+              (item.keywords || []).join(' ')
+            ].join(' ').toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = ''
+            + '<div class="empty-state">'
+            + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>'
+            + '<p><strong>조건에 맞는 항목이 없습니다.</strong></p>'
+            + '<p>검색어나 필터를 변경하거나 새 항목을 직접 추가해 보세요.</p>'
+            + '</div>';
+          return;
+        }
+
+        // Group by category order
+        var grouped = {};
+        for (var i = 0; i < filtered.length; i++) {
+          var it = filtered[i];
+          if (!grouped[it.category]) grouped[it.category] = [];
+          grouped[it.category].push(it);
+        }
+
+        var catOrder = CATEGORIES.slice();
+        Object.keys(grouped).forEach(function (k) {
+          if (catOrder.indexOf(k) === -1) catOrder.push(k);
+        });
+
+        var html = '';
+        for (var c = 0; c < catOrder.length; c++) {
+          var catName = catOrder[c];
+          var list = grouped[catName];
+          if (!list || list.length === 0) continue;
+
+          var allInCat = state.items.filter(function (x) { return x.category === catName; });
+          var doneInCat = allInCat.filter(function (x) { return x.done; }).length;
+          var pctInCat = allInCat.length > 0 ? Math.round((doneInCat / allInCat.length) * 100) : 0;
+
+          html += '<section class="cat-section">'
+            + '<div class="cat-header">'
+            +   '<div class="cat-title-group">'
+            +     '<h2 class="cat-title">' + escapeHtml(catName) + '</h2>'
+            +     '<span class="cat-count">' + doneInCat + ' / ' + allInCat.length + '</span>'
+            +   '</div>'
+            +   '<div class="cat-mini-bar" title="' + pctInCat + '% 완료">'
+            +     '<div class="cat-mini-fill" style="width:' + pctInCat + '%;"></div>'
+            +   '</div>'
+            + '</div>'
+            + '<div class="item-list">';
+
+          for (var j = 0; j < list.length; j++) {
+            var item = list[j];
+            var isHi = highlightedItemId === item.id;
+            html += '<article class="item-card' + (item.done ? ' is-done' : '') + (isHi ? ' is-highlighted' : '') + '" data-item-id="' + escapeHtml(item.id) + '">'
+              + '<div class="item-main">'
+              +   '<button type="button" class="check-btn" data-action="toggle" data-id="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.name) + ' 완료 체크" aria-pressed="' + (item.done ? 'true' : 'false') + '">'
+              +     '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+              +   '</button>'
+              +   '<div class="item-body">'
+              +     '<div class="item-top-row">'
+              +       '<div class="item-name-wrap">'
+              +         '<div class="item-name">' + escapeHtml(item.name) + '</div>'
+              +         (item.tip ? '<div class="item-tip">' + escapeHtml(item.tip) + '</div>' : '')
+              +         (item.path ? '<div class="item-path">' + escapeHtml(item.path) + '</div>' : '')
+              +       '</div>'
+              +       '<button type="button" class="btn-icon" data-action="delete" data-id="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.name) + ' 삭제" title="항목 삭제">'
+              +         '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
+              +       '</button>'
+              +     '</div>'
+              +     '<div class="item-badges">'
+              +       '<span class="badge ' + timingBadgeClass(item.timing) + '">' + escapeHtml(item.timing) + '</span>'
+              +       '<span class="badge ' + (item.priority === '필수' ? 'badge-req' : 'badge-opt') + '">' + escapeHtml(item.priority) + '</span>'
+              +       (item.custom ? '<span class="badge badge-custom">사용자 추가</span>' : '')
+              +     '</div>'
+              +     '<div class="item-memo-row">'
+              +       '<input type="text" class="item-memo-input" data-action="memo" data-id="' + escapeHtml(item.id) + '" value="' + escapeHtml(item.memo || '') + '" placeholder="메모 입력 (예: 고객센터 번호, 접수 완료일)">'
+              +     '</div>'
+              +     '<div class="item-actions">'
+              +       '<div class="item-action-left">'
+              +         '<button type="button" class="btn btn-soft btn-sm" data-action="copyOpen" data-id="' + escapeHtml(item.id) + '">'
+              +           '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+              +           '<span>' + (isSafeHttpUrl(item.url) || item.appUrl ? '주소 복사 & 열기' : '주소 복사') + '</span>'
+              +         '</button>'
+              +         (item.appUrl ? '<span class="badge badge-app">앱 연동</span>' : '')
+              +       '</div>'
+              +       '<span style="font-size:11.5px; color:var(--text-muted);">' + (item.done ? '변경 완료' : '미완료') + '</span>'
+              +     '</div>'
+              +   '</div>'
+              + '</div>'
+              + '</article>';
+          }
+
+          html += '</div></section>';
+        }
+
+        container.innerHTML = html;
+
+        if (highlightedItemId) {
+          var targetEl = container.querySelector('[data-item-id="' + highlightedItemId + '"]');
+          if (targetEl) {
+            setTimeout(function () {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
+          }
+        }
+      }
+
+      // Templates
+      function buildTemplates() {
+        var addr = getRoadDetail() || '[새 도로명 주소·상세 주소]';
+        var zip = (state.profile.newZipCode || '').trim() || '[우편번호]';
+        var moveDateText = formatKoreanDate(state.profile.moveDate);
+        var entrance = (state.profile.entranceCode || '').trim();
+        var memo = (state.profile.deliveryMemo || '').trim();
+        var includeEntrance = !!state.ui.tplIncludeEntrance;
+        var includeExtra = !!state.ui.tplIncludeExtra;
+
+        var fullLine = includeExtra ? '(' + zip + ') ' + addr : addr;
+        var entranceLine = (includeEntrance && entrance) ? '\n- 공동현관 비밀번호: ' + entrance : (includeEntrance ? '\n- 공동현관 비밀번호: [미입력]' : '');
+        var memoLine = (includeExtra && memo) ? '\n- 배송 요청사항: ' + memo : '';
+
+        return [
+          {
+            id: 'family',
+            title: '가족·지인용',
+            sub: '따뜻한 이사 소식 안내',
+            body: '안녕하세요! 이번에 새로운 보금자리로 이사를 하게 되어 소식 전합니다.\n\n- 이사 예정일: ' + moveDateText + '\n- 새 주소: ' + fullLine + entranceLine + '\n\n정리되는 대로 편하실 때 한 번 들러 주세요. 늘 건강하고 평안하시길 바랍니다.'
+          },
+          {
+            id: 'work',
+            title: '직장·거래처·우편물 수령처용',
+            sub: '정중한 공식 주소 변경 안내',
+            body: '안녕하세요. 주소 변경 사항을 안내드립니다.\n\n아래 일자 이후 발송되는 우편물 및 택배는 변경된 주소로 전달 부탁드립니다.\n\n- 변경 적용일: ' + moveDateText + '\n- 새 주소: ' + addr + (includeExtra ? '\n- 우편번호: ' + zip : '') + memoLine + '\n\n확인 부탁드립니다. 감사합니다.'
+          },
+          {
+            id: 'school',
+            title: '어린이집·유치원·학원 제출용',
+            sub: '원아 정보·차량·서류 주소 변경',
+            body: '안녕하세요, 이사 일정이 확정되어 주소 변경 안내드립니다.\n\n원아 기록부(비상연락망·서류) 및 등하원 차량 동선 확인을 부탁드립니다.\n\n- 이사 예정일: ' + moveDateText + '\n- 변경 주소: ' + fullLine + '\n- 요청사항: [등원/하원 위치 조정 등 기재]\n\n감사합니다.'
+          },
+          {
+            id: 'delivery',
+            title: '렌탈·AS·배송 기사 방문 안내용',
+            sub: '방문·설치·배송 시 전달 메시지',
+            body: '안녕하세요, 방문/배송 주소 안내드립니다.\n\n- 방문 희망일(이사일): ' + moveDateText + (getOldFullAddress() ? '\n- 이전 주소: ' + getOldFullAddress() : '') + '\n- 새 주소: ' + fullLine + entranceLine + memoLine + '\n\n도착 전 연락 부탁드립니다. 감사합니다.'
+          }
+        ];
+      }
+
+      function renderTemplates() {
+        var grid = el('templateGrid');
+        el('tplIncludeEntrance').checked = !!state.ui.tplIncludeEntrance;
+        el('tplIncludeExtra').checked = !!state.ui.tplIncludeExtra;
+
+        var list = buildTemplates();
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+          var t = list[i];
+          var val = templateEdits[t.id] !== undefined ? templateEdits[t.id] : t.body;
+          html += '<div class="template-card">'
+            + '<div class="template-head">'
+            +   '<div>'
+            +     '<h3 class="template-title">' + escapeHtml(t.title) + '</h3>'
+            +     '<div class="template-sub">' + escapeHtml(t.sub) + '</div>'
+            +   '</div>'
+            +   '<button type="button" class="btn btn-primary btn-sm" data-tpl-copy="' + escapeHtml(t.id) + '">'
+            +     '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+            +     '<span>복사</span>'
+            +   '</button>'
+            + '</div>'
+            + '<textarea class="template-body" data-tpl-id="' + escapeHtml(t.id) + '" aria-label="' + escapeHtml(t.title) + ' 문구">' + escapeHtml(val) + '</textarea>'
+            + '</div>';
+        }
+        grid.innerHTML = html;
+      }
+
+      // Scanner
+      function runScanner() {
+        var text = (el('scannerInput').value || '').trim();
+        var out = el('scannerResults');
+        if (!text) {
+          out.innerHTML = '<div class="empty-state"><p>문자나 결제·배송 알림 내용을 붙여넣은 뒤 <strong>키워드 분석</strong>을 눌러 주세요.</p></div>';
+          return;
+        }
+        var lower = text.toLowerCase();
+        var matched = [];
+        for (var i = 0; i < state.items.length; i++) {
+          var item = state.items[i];
+          var hitWords = [];
+          var kws = item.keywords && item.keywords.length ? item.keywords : [item.name];
+          for (var k = 0; k < kws.length; k++) {
+            var kw = String(kws[k]).trim();
+            if (kw && lower.indexOf(kw.toLowerCase()) !== -1) {
+              if (hitWords.indexOf(kw) === -1) hitWords.push(kw);
+            }
+          }
+          if (item.name && lower.indexOf(item.name.toLowerCase()) !== -1 && hitWords.indexOf(item.name) === -1) {
+            hitWords.push(item.name);
+          }
+          if (hitWords.length > 0) {
+            matched.push({ item: item, hitWords: hitWords });
+          }
+        }
+
+        // Sort unchecked first
+        matched.sort(function (a, b) {
+          return Number(a.item.done) - Number(b.item.done);
+        });
+
+        var uncheckedCount = matched.filter(function (m) { return !m.item.done; }).length;
+        var checkedCount = matched.length - uncheckedCount;
+
+        if (matched.length === 0) {
+          out.innerHTML = '<div class="empty-state"><p>일치하는 체크리스트 키워드를 찾지 못했습니다.</p><p>서비스명(예: 쿠팡, 삼성카드, 삼천리, 코웨이)이 포함되었는지 확인해 주세요.</p></div>';
+          return;
+        }
+
+        var html = '<div class="scan-summary">'
+          + '<div class="stat-box"><div class="stat-val">' + matched.length + '</div><div class="stat-lbl">감지된 서비스</div></div>'
+          + '<div class="stat-box"><div class="stat-val is-warn">' + uncheckedCount + '</div><div class="stat-lbl">미완료 (확인 필요)</div></div>'
+          + '<div class="stat-box"><div class="stat-val is-ok">' + checkedCount + '</div><div class="stat-lbl">이미 완료</div></div>'
+          + '</div>';
+
+        for (var j = 0; j < matched.length; j++) {
+          var m = matched[j];
+          var it = m.item;
+          html += '<div class="scan-result-item ' + (it.done ? 'is-checked' : 'is-unchecked') + '">'
+            + '<div style="min-width:0; flex:1;">'
+            +   '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">'
+            +     '<strong style="font-size:14px;">' + escapeHtml(it.name) + '</strong>'
+            +     '<span class="badge ' + (it.done ? 'badge-req' : 'badge-before') + '">' + (it.done ? '완료됨' : '미완료') + '</span>'
+            +   '</div>'
+            +   '<div class="scan-keywords">' + escapeHtml(it.category) + ' · 감지 키워드: ' + escapeHtml(m.hitWords.join(', ')) + '</div>'
+            + '</div>'
+            + '<div style="display:flex; gap:6px; flex-wrap:wrap;">'
+            +   '<button type="button" class="btn btn-soft btn-sm" data-scan-action="copyOpen" data-id="' + escapeHtml(it.id) + '">복사&amp;열기</button>'
+            +   (!it.done
+                ? '<button type="button" class="btn btn-primary btn-sm" data-scan-action="complete" data-id="' + escapeHtml(it.id) + '">완료 체크</button>'
+                : '<button type="button" class="btn btn-secondary btn-sm" data-scan-action="jump" data-id="' + escapeHtml(it.id) + '">목록 보기</button>')
+            + '</div>'
+            + '</div>';
+        }
+        out.innerHTML = html;
+      }
+
+      // Sync Profile Inputs
+      function populateProfileForm() {
+        el('oldAddress').value = state.profile.oldAddress || '';
+        el('oldAddrDetail').value = state.profile.oldAddrDetail || '';
+        el('newRoadAddress').value = state.profile.newRoadAddress || '';
+        el('newDetailAddress').value = state.profile.newDetailAddress || '';
+        el('newZipCode').value = state.profile.newZipCode || '';
+        el('entranceCode').value = state.profile.entranceCode || '';
+        el('deliveryMemo').value = state.profile.deliveryMemo || '';
+        el('moveDate').value = state.profile.moveDate || '';
+
+        var show = !!state.ui.showEntranceCode;
+        el('entranceCode').type = show ? 'text' : 'password';
+        el('eyeIconShow').style.display = show ? 'none' : '';
+        el('eyeIconHide').style.display = show ? '' : 'none';
+      }
+
+      // Kakao Postcode Service (official kakaocdn.net endpoint)
+      var KAKAO_POSTCODE_URL = 'https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+      var postcodeScriptPromise = null;
+      var activePostcodeTarget = 'new';
+
+      function getPostcodeCtor() {
+        return (window.kakao && window.kakao.Postcode) || (window.daum && window.daum.Postcode) || null;
+      }
+
+      function loadKakaoPostcodeScript() {
+        if (getPostcodeCtor()) {
+          return Promise.resolve(getPostcodeCtor());
+        }
+        if (postcodeScriptPromise) {
+          return postcodeScriptPromise;
+        }
+        postcodeScriptPromise = new Promise(function (resolve, reject) {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (!settled) {
+              settled = true;
+              postcodeScriptPromise = null;
+              reject(new Error('timeout'));
+            }
+          }, 5000);
+
+          var existing = document.querySelector('script[data-kakao-postcode="true"]');
+          if (existing && existing.parentNode) {
+            existing.parentNode.removeChild(existing);
+          }
+
+          var script = document.createElement('script');
+          script.src = KAKAO_POSTCODE_URL;
+          script.async = true;
+          script.setAttribute('data-kakao-postcode', 'true');
+          script.onload = function () {
+            if (settled) return;
+            clearTimeout(timer);
+            var Ctor = getPostcodeCtor();
+            if (Ctor) {
+              settled = true;
+              resolve(Ctor);
+            } else {
+              settled = true;
+              postcodeScriptPromise = null;
+              reject(new Error('unavailable'));
+            }
+          };
+          script.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            postcodeScriptPromise = null;
+            reject(new Error('network_error'));
+          };
+          document.head.appendChild(script);
+        });
+        return postcodeScriptPromise;
+      }
+
+      function formatPostcodeAddress(data) {
+        var d = data || {};
+        var addr = d.userSelectedType === 'R'
+          ? (d.roadAddress || d.autoRoadAddress || '')
+          : (d.jibunAddress || d.autoJibunAddress || '');
+        if (!addr) {
+          addr = d.roadAddress || d.jibunAddress || d.address || '';
+        }
+        addr = String(addr).trim();
+
+        if (d.userSelectedType === 'R') {
+          var extra = [];
+          if (d.bname && /[동|로|가]$/.test(d.bname) && addr.indexOf(d.bname) === -1) {
+            extra.push(d.bname);
+          }
+          if (d.buildingName && (d.apartment === 'Y' || addr.indexOf(d.buildingName) === -1)) {
+            if (extra.indexOf(d.buildingName) === -1) {
+              extra.push(d.buildingName);
+            }
+          }
+          if (extra.length > 0 && addr.indexOf('(' + extra[0]) === -1) {
+            addr = addr + ' (' + extra.join(', ') + ')';
+          }
+        } else if (d.buildingName && addr.indexOf(d.buildingName) === -1) {
+          addr = addr + ' (' + d.buildingName + ')';
+        }
+
+        var zip = String(d.zonecode || d.postcode || '').trim();
+        return { addr: addr, zip: zip };
+      }
+
+      function closePostcodeModal() {
+        el('postcodeModal').classList.remove('open');
+        var container = el('postcodeEmbedContainer');
+        if (container) {
+          container.innerHTML = '';
+        }
+      }
+
+      function applySelectedPostcodeData(data, targetField) {
+        var parsed = formatPostcodeAddress(data);
+        var roadAddr = parsed.addr;
+        var zip = parsed.zip;
+
+        if (!roadAddr && !zip) {
+          showToast('선택한 주소 정보를 읽지 못했습니다. 직접 입력해 주세요.', true);
+          return;
+        }
+
+        if (targetField === 'old') {
+          var oldFormatted = zip ? '(' + zip + ') ' + roadAddr : roadAddr;
+          state.profile.oldAddress = oldFormatted;
+          var oldInput = el('oldAddress');
+          var oldDetailInput = el('oldAddrDetail');
+          if (oldInput) oldInput.value = oldFormatted;
+          saveState();
+          closePostcodeModal();
+          showToast('이전 주소가 자동으로 입력되었습니다.');
+          setTimeout(function () {
+            if (oldDetailInput) oldDetailInput.focus();
+            else if (oldInput) oldInput.focus();
+          }, 80);
+        } else {
+          state.profile.newRoadAddress = roadAddr;
+          state.profile.newZipCode = zip;
+          var roadInput = el('newRoadAddress');
+          var zipInput = el('newZipCode');
+          var detailInput = el('newDetailAddress');
+          if (roadInput) roadInput.value = roadAddr;
+          if (zipInput) zipInput.value = zip;
+          templateEdits = {};
+          saveState();
+          renderHeaderAndQuickBar();
+          if (state.ui.activeTab === 'templates') {
+            renderTemplates();
+          }
+          closePostcodeModal();
+          showToast('도로명 주소와 우편번호가 자동으로 입력되었습니다.');
+          setTimeout(function () {
+            if (detailInput) detailInput.focus();
+          }, 80);
+        }
+      }
+
+      function triggerPostcodeFallback(targetField) {
+        closePostcodeModal();
+        var notice = el('postcodeFallbackNotice');
+        notice.classList.add('visible');
+        showToast('주소 검색 창을 불러오지 못해 직접 입력 모드로 전환했습니다.', true);
+        setTimeout(function () {
+          var focusEl = targetField === 'old' ? el('oldAddress') : el('newRoadAddress');
+          if (focusEl) focusEl.focus();
+        }, 80);
+      }
+
+      function openPostcodeSearch(target) {
+        var targetField = target === 'old' ? 'old' : 'new';
+        activePostcodeTarget = targetField;
+        el('postcodeModalTitle').textContent = targetField === 'old' ? '이전 주소 검색' : '새 도로명 주소 검색';
+        var container = el('postcodeEmbedContainer');
+        container.innerHTML = '<div class="postcode-status" id="postcodeLoadingState"><div class="postcode-spinner"></div><span>주소 검색 창을 불러오는 중입니다...</span></div>';
+        el('postcodeModal').classList.add('open');
+
+        loadKakaoPostcodeScript().then(function (PostcodeCtor) {
+          if (!el('postcodeModal').classList.contains('open')) return;
+          el('postcodeFallbackNotice').classList.remove('visible');
+          container.innerHTML = '';
+          try {
+            new PostcodeCtor({
+              width: '100%',
+              height: '100%',
+              oncomplete: function (data) {
+                applySelectedPostcodeData(data, targetField);
+              }
+            }).embed(container, { autoClose: false });
+          } catch (embedErr) {
+            triggerPostcodeFallback(targetField);
+          }
+        }).catch(function () {
+          triggerPostcodeFallback(targetField);
         });
       }
 
-      const res = await fetch(apiUrl);
-      const body = await res.text();
-      return new Response(body, { status: res.status, headers: corsHeaders });
-    } catch (err) {
-      return new Response(JSON.stringify({ error: String(err) }), {
-        status: 500,
-        headers: corsHeaders,
-      });
-    }
-  },
-};
+      function openPostcodePopup(target) {
+        var targetField = target === 'old' ? 'old' : 'new';
+        activePostcodeTarget = targetField;
+        loadKakaoPostcodeScript().then(function (PostcodeCtor) {
+          el('postcodeFallbackNotice').classList.remove('visible');
+          closePostcodeModal();
+          try {
+            new PostcodeCtor({
+              oncomplete: function (data) {
+                applySelectedPostcodeData(data, targetField);
+              }
+            }).open();
+          } catch (openErr) {
+            triggerPostcodeFallback(targetField);
+          }
+        }).catch(function () {
+          triggerPostcodeFallback(targetField);
+        });
+      }
+
+            // Confirm Modal helper
+      function openConfirm(title, message, okText, onConfirm) {
+        el('confirmModalTitle').textContent = title;
+        el('confirmModalMessage').textContent = message;
+        el('confirmOkBtn').textContent = okText || '확인';
+        confirmCallback = onConfirm;
+        el('confirmModal').classList.add('open');
+      }
+
+      function closeConfirm() {
+        el('confirmModal').classList.remove('open');
+        confirmCallback = null;
+      }
+
+      // Copy & Open (App-first deep link on mobile when enabled, with safe web fallback)
+      var pendingAppFallbackTimer = null;
+
+      function clearPendingAppFallback() {
+        if (pendingAppFallbackTimer) {
+          clearTimeout(pendingAppFallbackTimer);
+          pendingAppFallbackTimer = null;
+        }
+        document.removeEventListener('visibilitychange', onAppLaunchVisibilityChange);
+        window.removeEventListener('pagehide', clearPendingAppFallback);
+        window.removeEventListener('blur', clearPendingAppFallback);
+      }
+
+      function onAppLaunchVisibilityChange() {
+        if (document.hidden) {
+          clearPendingAppFallback();
+        }
+      }
+
+      function isSafeAppScheme(appUrl) {
+        return typeof appUrl === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(appUrl) && !/^javascript:/i.test(appUrl);
+      }
+
+      function handleCopyAndOpen(itemId) {
+        var item = state.items.find(function (x) { return x.id === itemId; });
+        if (!item) return;
+        var full = getFullAddress();
+        var useApp = Boolean(item.appUrl && isSafeAppScheme(item.appUrl) && state.ui.preferAppOpen && isMobileDevice());
+
+        if (full) {
+          copyText(full, useApp ? '새 주소 복사됨 · 앱 실행 시도 중...' : '[' + item.name + '] 새 주소를 복사했습니다.');
+        } else {
+          showToast(useApp ? '새 주소가 비어 있습니다 · 앱 실행 시도 중...' : '새 주소가 비어 있습니다. [내 주소]에서 먼저 입력해 주세요.', true);
+        }
+
+        if (useApp) {
+          clearPendingAppFallback();
+          document.addEventListener('visibilitychange', onAppLaunchVisibilityChange);
+          window.addEventListener('pagehide', clearPendingAppFallback);
+          window.addEventListener('blur', clearPendingAppFallback);
+
+          try {
+            window.location.href = item.appUrl;
+          } catch (e) {
+            // Fall through to timer fallback
+          }
+
+          pendingAppFallbackTimer = setTimeout(function () {
+            var stillVisible = !document.hidden;
+            clearPendingAppFallback();
+            if (stillVisible && isSafeHttpUrl(item.url)) {
+              showWebFallbackToast(item.name, item.url);
+              try {
+                window.open(item.url, '_blank', 'noopener,noreferrer');
+              } catch (openErr) {
+                // Fallback toast link remains clickable
+              }
+            }
+          }, 1400);
+          return;
+        }
+
+        if (isSafeHttpUrl(item.url)) {
+          window.open(item.url, '_blank', 'noopener,noreferrer');
+        }
+      }
+
+      // Render Moving Preparation Checklist
+      function renderMovingChecklist() {
+        var list = Array.isArray(state.movingItems) ? state.movingItems : [];
+        var total = list.length;
+        var done = list.filter(function (x) { return x.done; }).length;
+        var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        el('movingProgressText').textContent = '완료 ' + done + ' / ' + total + ' · ' + pct + '%';
+        el('movingProgressBar').style.width = pct + '%';
+        el('movingProgressBarWrap').setAttribute('aria-valuenow', String(pct));
+
+        var container = el('movingChecklistContainer');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty-state"><p>등록된 이사 준비 항목이 없습니다. 위에서 할 일을 추가해 보세요.</p></div>';
+          return;
+        }
+
+        var html = '';
+        for (var s = 0; s < MOVING_STAGES.length; s++) {
+          var stageName = MOVING_STAGES[s];
+          var items = list.filter(function (it) { return it.stage === stageName; });
+          if (items.length === 0) continue;
+          var sDone = items.filter(function (it) { return it.done; }).length;
+          var sPct = Math.round((sDone / items.length) * 100);
+
+          html += '<section class="cat-section">'
+            + '<div class="cat-header">'
+            +   '<div class="cat-title-group">'
+            +     '<h2 class="cat-title">' + escapeHtml(stageName) + '</h2>'
+            +     '<span class="cat-count">' + sDone + ' / ' + items.length + '</span>'
+            +   '</div>'
+            +   '<div class="cat-mini-bar" title="' + sPct + '% 완료"><div class="cat-mini-fill" style="width:' + sPct + '%;"></div></div>'
+            + '</div>'
+            + '<div class="item-list">';
+
+          for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            html += '<article class="item-card' + (item.done ? ' is-done' : '') + '">'
+              + '<div class="item-main">'
+              +   '<button type="button" class="check-btn" data-mv-action="toggle" data-id="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.title) + ' 완료 체크" aria-pressed="' + (item.done ? 'true' : 'false') + '">'
+              +     '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+              +   '</button>'
+              +   '<div class="item-body">'
+              +     '<div class="item-top-row">'
+              +       '<div class="item-name-wrap">'
+              +         '<div class="item-name">' + escapeHtml(item.title) + '</div>'
+              +         (item.tip ? '<div class="item-tip">' + escapeHtml(item.tip) + '</div>' : '')
+              +       '</div>'
+              +       '<button type="button" class="btn-icon" data-mv-action="delete" data-id="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.title) + ' 삭제" title="항목 삭제">'
+              +         '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
+              +       '</button>'
+              +     '</div>'
+              +     (item.custom ? '<div class="item-badges"><span class="badge badge-custom">직접 추가</span></div>' : '')
+              +     '<div class="item-memo-row">'
+              +       '<input type="text" class="item-memo-input" data-mv-action="memo" data-id="' + escapeHtml(item.id) + '" value="' + escapeHtml(item.memo || '') + '" placeholder="메모 입력 (예: 업체 연락처, 예약 시간)">'
+              +     '</div>'
+              +   '</div>'
+              + '</div>'
+              + '</article>';
+          }
+          html += '</div></section>';
+        }
+        container.innerHTML = html;
+      }
+
+      function populateAptRules() {
+        var r = state.aptRules || createDefaultAptRules();
+        el('aptRuleUrl').value = r.ruleUrl || '';
+        el('aptOfficePhone').value = r.officePhone || '';
+        el('aptMoveHours').value = r.moveHours || '';
+        el('aptParkingRule').value = r.parkingRule || '';
+        el('aptTrashRule').value = r.trashRule || '';
+        el('aptExtraNote').value = r.extraNote || '';
+        updateAptCallHref();
+
+        var isOpen = state.ui.aptRulesOpen !== false;
+        el('aptRulesBody').classList.toggle('collapsed', !isOpen);
+        el('toggleAptRulesBtn').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        el('aptChevronIcon').style.transform = isOpen ? '' : 'rotate(180deg)';
+      }
+
+      function updateAptCallHref() {
+        var phone = (state.aptRules && state.aptRules.officePhone ? state.aptRules.officePhone : '').replace(/[^0-9+]/g, '');
+        var link = el('callAptOfficeBtn');
+        link.href = phone ? 'tel:' + phone : 'tel:';
+        link.style.opacity = phone ? '1' : '0.5';
+        link.style.pointerEvents = phone ? 'auto' : 'none';
+      }
+
+      // Bind Events
+      function bindEvents() {
+        // Tab switching (desktop + mobile)
+        var tabBtns = document.querySelectorAll('[data-tab]');
+        for (var i = 0; i < tabBtns.length; i++) {
+          tabBtns[i].addEventListener('click', function () {
+            switchTab(this.getAttribute('data-tab'));
+          });
+        }
+
+        el('headerDdayBtn').addEventListener('click', function () {
+          switchTab('profile');
+          setTimeout(function () { el('moveDate').focus(); }, 120);
+        });
+
+        function onPreferAppChange(checked) {
+          state.ui.preferAppOpen = !!checked;
+          saveState();
+          renderHeaderAndQuickBar();
+          showToast(checked ? '앱 우선 열기를 켰습니다.' : '웹사이트로 바로 열도록 설정했습니다.');
+        }
+        el('preferAppToggleQuick').addEventListener('change', function () {
+          onPreferAppChange(this.checked);
+        });
+        el('preferAppToggleProfile').addEventListener('change', function () {
+          onPreferAppChange(this.checked);
+        });
+
+        el('goProfileBtn').addEventListener('click', function () {
+          switchTab('profile');
+          setTimeout(function () { el('newRoadAddress').focus(); }, 120);
+        });
+
+        // Quick 1-tap copy pills
+        var copyPills = document.querySelectorAll('[data-copy]');
+        for (var p = 0; p < copyPills.length; p++) {
+          copyPills[p].addEventListener('click', function () {
+            var kind = this.getAttribute('data-copy');
+            if (kind === 'full') copyText(getFullAddress(), '전체 주소를 복사했습니다.');
+            else if (kind === 'roadDetail') copyText(getRoadDetail(), '도로명+상세 주소를 복사했습니다.');
+            else if (kind === 'zip') copyText(state.profile.newZipCode, '우편번호를 복사했습니다.');
+            else if (kind === 'entrance') copyText(state.profile.entranceCode, '공동현관 비밀번호를 복사했습니다.');
+            else if (kind === 'memo') copyText(state.profile.deliveryMemo, '배송 요청 메모를 복사했습니다.');
+          });
+        }
+
+        // Search
+        el('searchInput').addEventListener('input', function () {
+          filters.query = this.value;
+          el('searchClearBtn').classList.toggle('visible', this.value.length > 0);
+          renderChecklist();
+        });
+
+        el('searchClearBtn').addEventListener('click', function () {
+          el('searchInput').value = '';
+          filters.query = '';
+          this.classList.remove('visible');
+          renderChecklist();
+        });
+
+        // Status filter
+        var segBtns = document.querySelectorAll('[data-status]');
+        for (var s = 0; s < segBtns.length; s++) {
+          segBtns[s].addEventListener('click', function () {
+            filters.status = this.getAttribute('data-status');
+            for (var k = 0; k < segBtns.length; k++) {
+              segBtns[k].classList.toggle('active', segBtns[k] === this);
+            }
+            renderChecklist();
+          });
+        }
+
+        // Timing filter
+        var tBtns = document.querySelectorAll('[data-timing]');
+        for (var t = 0; t < tBtns.length; t++) {
+          tBtns[t].addEventListener('click', function () {
+            filters.timing = this.getAttribute('data-timing');
+            for (var k = 0; k < tBtns.length; k++) {
+              tBtns[k].classList.toggle('active', tBtns[k] === this);
+            }
+            renderChecklist();
+          });
+        }
+
+        // Category chip delegation
+        el('categoryFilterChips').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-cat]');
+          if (!btn) return;
+          filters.category = btn.getAttribute('data-cat');
+          renderChecklist();
+        });
+
+        // Checklist event delegation
+        el('checklistContainer').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          var action = btn.getAttribute('data-action');
+          var id = btn.getAttribute('data-id');
+          if (action === 'toggle') {
+            var item = state.items.find(function (x) { return x.id === id; });
+            if (!item) return;
+            item.done = !item.done;
+            saveState();
+            renderChecklist();
+            showToast(item.done ? '완료로 표시했습니다.' : '미완료로 변경했습니다.');
+          } else if (action === 'copyOpen') {
+            handleCopyAndOpen(id);
+          } else if (action === 'delete') {
+            var delItem = state.items.find(function (x) { return x.id === id; });
+            if (!delItem) return;
+            openConfirm('항목 삭제', '"' + delItem.name + '" 항목을 체크리스트에서 삭제할까요?', '삭제', function () {
+              state.items = state.items.filter(function (x) { return x.id !== id; });
+              saveState();
+              renderChecklist();
+              showToast('항목을 삭제했습니다.');
+            });
+          }
+        });
+
+        el('checklistContainer').addEventListener('input', function (e) {
+          var target = e.target;
+          if (target.getAttribute('data-action') === 'memo') {
+            var id = target.getAttribute('data-id');
+            var item = state.items.find(function (x) { return x.id === id; });
+            if (item) {
+              item.memo = target.value;
+              saveState();
+            }
+          }
+        });
+
+        // Add Custom Item Modal
+        function openAddModal() {
+          el('addItemForm').reset();
+          el('addModal').classList.add('open');
+          setTimeout(function () { el('customName').focus(); }, 80);
+        }
+        function closeAddModal() {
+          el('addModal').classList.remove('open');
+        }
+
+        el('openAddModalBtn').addEventListener('click', openAddModal);
+        el('closeAddModalBtn').addEventListener('click', closeAddModal);
+        el('cancelAddModalBtn').addEventListener('click', closeAddModal);
+        el('addModal').addEventListener('click', function (e) {
+          if (e.target === this) closeAddModal();
+        });
+
+        el('addItemForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = el('customName').value.trim();
+          if (!name) return;
+          var category = el('customCategory').value || CATEGORIES[0];
+          var timing = el('customTiming').value || '이사 후';
+          var priority = el('customPriority').value || '선택';
+          var rawUrl = el('customUrl').value.trim();
+          var url = '';
+          if (rawUrl) {
+            if (isSafeHttpUrl(rawUrl)) url = rawUrl;
+            else if (isSafeHttpUrl('https://' + rawUrl)) url = 'https://' + rawUrl;
+          }
+          var memo = el('customMemo').value.trim();
+          state.items.unshift({
+            id: 'custom-' + Date.now(),
+            category: category,
+            name: name,
+            timing: timing,
+            priority: priority,
+            url: url,
+            tip: '직접 추가한 항목',
+            keywords: [name],
+            done: false,
+            memo: memo,
+            custom: true
+          });
+          saveState();
+          filters.category = '전체';
+          filters.status = 'all';
+          closeAddModal();
+          renderChecklist();
+          showToast('새 항목을 추가했습니다.');
+        });
+
+        // Kakao/Daum Postcode Search
+        el('searchNewAddrBtn').addEventListener('click', function () {
+          openPostcodeSearch('new');
+        });
+        el('searchOldAddrBtn').addEventListener('click', function () {
+          openPostcodeSearch('old');
+        });
+        el('closePostcodeModalBtn').addEventListener('click', closePostcodeModal);
+        el('popupPostcodeBtn').addEventListener('click', function () {
+          openPostcodePopup(activePostcodeTarget);
+        });
+        el('manualEntryBtn').addEventListener('click', function () {
+          closePostcodeModal();
+          setTimeout(function () {
+            var targetEl = activePostcodeTarget === 'old' ? el('oldAddress') : el('newRoadAddress');
+            if (targetEl) targetEl.focus();
+          }, 80);
+        });
+        el('postcodeModal').addEventListener('click', function (e) {
+          if (e.target === this) closePostcodeModal();
+        });
+
+        // Confirm Modal
+        el('confirmCancelBtn').addEventListener('click', closeConfirm);
+        el('confirmModal').addEventListener('click', function (e) {
+          if (e.target === this) closeConfirm();
+        });
+        el('confirmOkBtn').addEventListener('click', function () {
+          var cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // Profile Form
+        var profileFields = [
+          ['oldAddress', 'oldAddress'],
+          ['oldAddrDetail', 'oldAddrDetail'],
+          ['newRoadAddress', 'newRoadAddress'],
+          ['newDetailAddress', 'newDetailAddress'],
+          ['newZipCode', 'newZipCode'],
+          ['entranceCode', 'entranceCode'],
+          ['deliveryMemo', 'deliveryMemo'],
+          ['moveDate', 'moveDate']
+        ];
+        function updateSaveStatus(text) {
+          var statusEl = el('profileSaveStatus');
+          if (!statusEl) return;
+          statusEl.innerHTML = '<span class="save-status-dot" aria-hidden="true"></span><span>' + escapeHtml(text) + '</span>';
+        }
+
+        profileFields.forEach(function (pair) {
+          var domId = pair[0];
+          var key = pair[1];
+          el(domId).addEventListener('input', function () {
+            state.profile[key] = this.value;
+            templateEdits = {}; // refresh auto-filled templates when profile changes
+            saveState();
+            renderHeaderAndQuickBar();
+            updateSaveStatus('자동 저장됨 · 수정 후 저장 버튼을 눌러도 됩니다');
+          });
+        });
+
+        el('saveProfileBtn').addEventListener('click', function () {
+          profileFields.forEach(function (pair) {
+            state.profile[pair[1]] = el(pair[0]).value;
+          });
+          templateEdits = {};
+          saveState();
+          renderHeaderAndQuickBar();
+          renderTemplates();
+          var now = new Date();
+          var hh = String(now.getHours()).padStart(2, '0');
+          var mm = String(now.getMinutes()).padStart(2, '0');
+          updateSaveStatus('저장 완료 (' + hh + ':' + mm + ') · 이 기기에만 안전하게 저장됨');
+          showToast('새 주소가 안전하게 저장되었습니다.');
+        });
+
+        el('toggleEntranceBtn').addEventListener('click', function () {
+          state.ui.showEntranceCode = !state.ui.showEntranceCode;
+          saveState();
+          populateProfileForm();
+        });
+
+        // Templates
+        el('tplIncludeEntrance').addEventListener('change', function () {
+          state.ui.tplIncludeEntrance = this.checked;
+          templateEdits = {};
+          saveState();
+          renderTemplates();
+        });
+        el('tplIncludeExtra').addEventListener('change', function () {
+          state.ui.tplIncludeExtra = this.checked;
+          templateEdits = {};
+          saveState();
+          renderTemplates();
+        });
+        el('templateGrid').addEventListener('input', function (e) {
+          var tid = e.target.getAttribute('data-tpl-id');
+          if (tid) templateEdits[tid] = e.target.value;
+        });
+        el('templateGrid').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-tpl-copy]');
+          if (!btn) return;
+          var tid = btn.getAttribute('data-tpl-copy');
+          var ta = el('templateGrid').querySelector('[data-tpl-id="' + tid + '"]');
+          if (ta) copyText(ta.value, '안내 문구를 복사했습니다.');
+        });
+
+        // Scanner
+        el('loadSampleBtn').addEventListener('click', function () {
+          el('scannerInput').value = '[쿠팡] 주문하신 로켓배송 상품이 출발했습니다.\n[삼성카드] 12월 이용대금명세서 안내\n[삼천리] 도시가스 12월 요금 청구 안내\n[코웨이] 정수기 하트서비스 점검 예정\n[배달의민족] 주문이 접수되었습니다.\n[SKT] 이번 달 통신요금 안내입니다.';
+          runScanner();
+        });
+        el('runScanBtn').addEventListener('click', runScanner);
+        el('clearScanBtn').addEventListener('click', function () {
+          el('scannerInput').value = '';
+          el('scannerResults').innerHTML = '';
+        });
+        el('scannerResults').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-scan-action]');
+          if (!btn) return;
+          var act = btn.getAttribute('data-scan-action');
+          var id = btn.getAttribute('data-id');
+          if (act === 'copyOpen') {
+            handleCopyAndOpen(id);
+          } else if (act === 'complete') {
+            var item = state.items.find(function (x) { return x.id === id; });
+            if (item) {
+              item.done = true;
+              saveState();
+              renderChecklist();
+              runScanner();
+              showToast('[' + item.name + '] 완료 처리했습니다.');
+            }
+          } else if (act === 'jump') {
+            highlightedItemId = id;
+            filters.category = '전체';
+            filters.status = 'all';
+            filters.timing = 'all';
+            filters.query = '';
+            el('searchInput').value = '';
+            el('searchClearBtn').classList.remove('visible');
+            switchTab('checklist');
+            renderChecklist();
+            setTimeout(function () {
+              highlightedItemId = null;
+            }, 2600);
+          }
+        });
+
+        // Export / Import / Reset
+        el('exportJsonBtn').addEventListener('click', function () {
+          try {
+            var payload = JSON.stringify(state, null, 2);
+            var blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            var today = new Date();
+            var stamp = today.getFullYear()
+              + String(today.getMonth() + 1).padStart(2, '0')
+              + String(today.getDate()).padStart(2, '0');
+            a.href = url;
+            a.download = 'moving-address-backup-' + stamp + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            showToast('백업 파일을 저장했습니다.');
+          } catch (err) {
+            showToast('백업 파일 생성에 실패했습니다.', true);
+          }
+        });
+
+        el('importJsonBtn').addEventListener('click', function () {
+          el('importFileInput').click();
+        });
+
+        el('importFileInput').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var imported = JSON.parse(String(ev.target.result || ''));
+              if (!imported || !imported.profile || !Array.isArray(imported.items)) {
+                throw new Error('invalid');
+              }
+              var def = createDefaultState();
+              state = {
+                profile: Object.assign({}, def.profile, imported.profile),
+                items: imported.items,
+                ui: Object.assign({}, def.ui, imported.ui || {}),
+                movingItems: Array.isArray(imported.movingItems) && imported.movingItems.length > 0 ? imported.movingItems : def.movingItems,
+                aptRules: Object.assign({}, createDefaultAptRules(), imported.aptRules || {})
+              };
+              templateEdits = {};
+              saveState();
+              populateProfileForm();
+              populateAptRules();
+              renderChecklist();
+              renderMovingChecklist();
+              renderTemplates();
+              showToast('백업 파일을 불러왔습니다.');
+            } catch (err) {
+              showToast('올바른 백업 파일이 아닙니다.', true);
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+          e.target.value = '';
+        });
+
+        el('resetDataBtn').addEventListener('click', function () {
+          openConfirm('전체 초기화', '저장된 내 주소와 모든 체크 기록, 메모, 직접 추가한 항목이 모두 초기화됩니다. 계속하시겠습니까?', '전체 초기화', function () {
+            state = createDefaultState();
+            templateEdits = {};
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {}
+            saveState();
+            populateProfileForm();
+            populateAptRules();
+            renderChecklist();
+            renderMovingChecklist();
+            renderTemplates();
+            el('scannerResults').innerHTML = '';
+            showToast('모든 데이터를 초기화했습니다.');
+          });
+        });
+
+        // Moving Checklist events
+        el('addMovingTaskForm').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var title = el('newMovingTitle').value.trim();
+          if (!title) return;
+          var stage = el('newMovingStage').value || MOVING_STAGES[0];
+          state.movingItems.unshift({
+            id: 'mv-custom-' + Date.now(),
+            stage: stage,
+            title: title,
+            tip: '직접 추가한 이사 준비 항목',
+            done: false,
+            memo: '',
+            custom: true
+          });
+          el('newMovingTitle').value = '';
+          saveState();
+          renderMovingChecklist();
+          showToast('이사 준비 항목을 추가했습니다.');
+        });
+
+        el('movingChecklistContainer').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-mv-action]');
+          if (!btn) return;
+          var act = btn.getAttribute('data-mv-action');
+          var id = btn.getAttribute('data-id');
+          if (act === 'toggle') {
+            var it = state.movingItems.find(function (x) { return x.id === id; });
+            if (!it) return;
+            it.done = !it.done;
+            saveState();
+            renderMovingChecklist();
+            showToast(it.done ? '완료로 표시했습니다.' : '미완료로 변경했습니다.');
+          } else if (act === 'delete') {
+            var dit = state.movingItems.find(function (x) { return x.id === id; });
+            if (!dit) return;
+            openConfirm('항목 삭제', '"' + dit.title + '" 항목을 이사 체크리스트에서 삭제할까요?', '삭제', function () {
+              state.movingItems = state.movingItems.filter(function (x) { return x.id !== id; });
+              saveState();
+              renderMovingChecklist();
+              showToast('항목을 삭제했습니다.');
+            });
+          }
+        });
+
+        el('movingChecklistContainer').addEventListener('input', function (e) {
+          if (e.target.getAttribute('data-mv-action') === 'memo') {
+            var id = e.target.getAttribute('data-id');
+            var it = state.movingItems.find(function (x) { return x.id === id; });
+            if (it) {
+              it.memo = e.target.value;
+              saveState();
+            }
+          }
+        });
+
+        // New Apartment Management Rules events
+        el('toggleAptRulesBtn').addEventListener('click', function () {
+          state.ui.aptRulesOpen = !(state.ui.aptRulesOpen !== false);
+          saveState();
+          populateAptRules();
+        });
+
+        var aptFieldPairs = [
+          ['aptRuleUrl', 'ruleUrl'],
+          ['aptOfficePhone', 'officePhone'],
+          ['aptMoveHours', 'moveHours'],
+          ['aptParkingRule', 'parkingRule'],
+          ['aptTrashRule', 'trashRule'],
+          ['aptExtraNote', 'extraNote']
+        ];
+        aptFieldPairs.forEach(function (pair) {
+          el(pair[0]).addEventListener('input', function () {
+            if (!state.aptRules) state.aptRules = createDefaultAptRules();
+            state.aptRules[pair[1]] = this.value;
+            saveState();
+            if (pair[1] === 'officePhone') updateAptCallHref();
+          });
+        });
+
+        el('openAptRuleUrlBtn').addEventListener('click', function () {
+          var raw = (state.aptRules.ruleUrl || '').trim();
+          if (!raw) {
+            showToast('먼저 관리규약 링크를 입력해 주세요.', true);
+            return;
+          }
+          var targetUrl = isSafeHttpUrl(raw) ? raw : (isSafeHttpUrl('https://' + raw) ? 'https://' + raw : '');
+          if (!targetUrl) {
+            showToast('올바른 웹 주소(https://...)를 입력해 주세요.', true);
+            return;
+          }
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        });
+
+        el('saveAptRulesBtn').addEventListener('click', function () {
+          if (!state.aptRules) state.aptRules = createDefaultAptRules();
+          aptFieldPairs.forEach(function (pair) {
+            state.aptRules[pair[1]] = el(pair[0]).value;
+          });
+          saveState();
+          updateAptCallHref();
+          showToast('아파트 입주 정보가 저장되었습니다.');
+        });
+
+        // Keyboard Escape for modals
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (el('addModal').classList.contains('open')) closeAddModal();
+            if (el('confirmModal').classList.contains('open')) closeConfirm();
+            if (el('postcodeModal').classList.contains('open')) closePostcodeModal();
+          }
+        });
+      }
+
+      // Initialize
+      populateProfileForm();
+      populateAptRules();
+      renderChecklist();
+      renderMovingChecklist();
+      renderTemplates();
+      bindEvents();
+      switchTab(state.ui.activeTab || 'checklist');
+    })();
+  </script>
+</body>
+</html>
